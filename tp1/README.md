@@ -1,6 +1,6 @@
 # CG 2025/2026
 
-## Group T0xG0y
+## Group T08G01
 
 ## TP 1 Notes
 

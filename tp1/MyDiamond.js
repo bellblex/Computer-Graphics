@@ -1,4 +1,4 @@
-import {CGFobject} from '../lib/CGF.js';
+import {CGFobject} from '../lib/CGF.js'; 
 /**
  * MyDiamond
  * @constructor
@@ -10,7 +10,7 @@ export class MyDiamond extends CGFobject {
 		this.initBuffers();
 	}
 	
-	initBuffers() {
+	initBuffers() {					// o nosso objeto é definido por vértices
 		this.vertices = [
 			-1, 0, 0,	//0
 			0, -1, 0,	//1

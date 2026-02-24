@@ -1,10 +1,11 @@
 # CG 2025/2026
 
-## Group T0xG0y
+## Group T08G01
 | Name             | Number    | E-Mail             |
 | ---------------- | --------- | ------------------ |
-| John Doe         | 201901010 | ...                |
-| Jane Doe         | 201901011 | ...                |
+| Eduarda Magno    | 202305236 | up202305236@up.pt  |
+| Emilie Kernivinen| 202306154 | up202306154@up.pt  |
+| Tomás Linhares   | 202207236 | up202207236@up.pt  |
 
 ----
 

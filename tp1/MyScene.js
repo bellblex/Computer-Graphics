@@ -1,5 +1,6 @@
-import { CGFscene, CGFcamera, CGFaxis } from "../lib/CGF.js";
-import { MyDiamond } from "./MyDiamond.js";
+import { CGFscene, CGFcamera, CGFaxis } from "../lib/CGF.js"; // temos sempre este import 
+import { MyDiamond } from "./MyDiamond.js"; // importamos os nossos objetos (cada objeto é uma classe)
+// import os outros ficheiros quando criarmos 
 
 /**
  * MyScene
@@ -9,14 +10,14 @@ export class MyScene extends CGFscene {
   constructor() {
     super();
   }
-  init(application) {
+  init(application) {             // inicialização dos elementos (câmaras e luzes) sem elas não fazemos nada
     super.init(application);
     
     this.initCameras();
     this.initLights();
 
     //Background color
-    this.gl.clearColor(0.0, 0.0, 0.0, 1.0);
+    this.gl.clearColor(0.0, 0.0, 0.0, 1.0); // o último elemento é a transparência
 
     this.gl.clearDepth(100.0);
     this.gl.enable(this.gl.DEPTH_TEST);
@@ -28,26 +29,26 @@ export class MyScene extends CGFscene {
     this.diamond = new MyDiamond(this);
 
     //Objects connected to MyInterface
-    this.displayAxis = true;
+    this.displayAxis = true;              // acrescentamos aqui os elementos 
     this.scaleFactor = 1;
   }
   initLights() {
     this.lights[0].setPosition(15, 2, 5, 1);
-    this.lights[0].setDiffuse(1.0, 1.0, 1.0, 1.0);
-    this.lights[0].enable();
+    this.lights[0].setDiffuse(1.0, 1.0, 1.0, 1.0);  // definir a cor da luz que queremos
+    this.lights[0].enable();  //se tirarmos então a luz não existe 
     this.lights[0].update();
   }
   initCameras() {
     this.camera = new CGFcamera(
-      0.4,
-      0.1,
-      500,
-      vec3.fromValues(15, 15, 15),
-      vec3.fromValues(0, 0, 0)
+      0.4,                          // abertura e campo de visão 
+      0.1,                          // plano mais próximo
+      500,                          // plano mais longe (se tiverem esse valor então não são vistos)
+      vec3.fromValues(15, 15, 15),  // posição da câmara 
+      vec3.fromValues(0, 0, 0)      // para onde está a olhar a câmara 
     );
   }
-  setDefaultAppearance() {
-    this.setAmbient(0.2, 0.4, 0.8, 1.0);
+  setDefaultAppearance() {                // aparência dos materiais que vamos ter 
+    this.setAmbient(0.2, 0.4, 0.8, 1.0);  // tipicamente tem mais azul 
     this.setDiffuse(0.2, 0.4, 0.8, 1.0);
     this.setSpecular(0.2, 0.4, 0.8, 1.0);
     this.setShininess(10.0);
@@ -91,7 +92,7 @@ export class MyScene extends CGFscene {
 
     // ---- BEGIN Primitive drawing section
 
-    this.diamond.display();
+    this.diamond.display();                 // os objetos só aparecem se dermos display, se não existir então nada acontece
 
     // ---- END Primitive drawing section
   }

@@ -1,6 +1,9 @@
 import { CGFscene, CGFcamera, CGFaxis } from "../lib/CGF.js"; // temos sempre este import 
 import { MyDiamond } from "./MyDiamond.js"; // importamos os nossos objetos (cada objeto é uma classe)
-// import os outros ficheiros quando criarmos 
+import { MyTriangle } from "./MyTriangle.js";
+import { MyParallelogram } from "./MyParallelogram.js";
+
+
 
 /**
  * MyScene
@@ -17,7 +20,7 @@ export class MyScene extends CGFscene {
     this.initLights();
 
     //Background color
-    this.gl.clearColor(0.0, 0.0, 0.0, 1.0); // o último elemento é a transparência
+    this.gl.clearColor(1, 1, 1, 1); // o último elemento é a transparência
 
     this.gl.clearDepth(100.0);
     this.gl.enable(this.gl.DEPTH_TEST);
@@ -27,9 +30,15 @@ export class MyScene extends CGFscene {
     //Initialize scene objects
     this.axis = new CGFaxis(this);
     this.diamond = new MyDiamond(this);
+    this.triangle = new MyTriangle(this);
+    this.parallelogram = new MyParallelogram(this);
 
     //Objects connected to MyInterface
     this.displayAxis = true;              // acrescentamos aqui os elementos 
+    this.displayDiamond = true;
+    this.displayTriangle = true;
+    this.displayParallelogram = true;
+    
     this.scaleFactor = 1;
   }
   initLights() {
@@ -92,7 +101,10 @@ export class MyScene extends CGFscene {
 
     // ---- BEGIN Primitive drawing section
 
-    this.diamond.display();                 // os objetos só aparecem se dermos display, se não existir então nada acontece
+    // os objetos só aparecem se dermos display, se não existir então nada acontece e se não usarmos este if a checkbox nao funciona
+    if (this.displayDiamond) this.diamond.display();
+    if (this.displayTriangle) this.triangle.display();
+    if (this.displayParallelogram) this.parallelogram.display();
 
     // ---- END Primitive drawing section
   }

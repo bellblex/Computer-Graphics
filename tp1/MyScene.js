@@ -39,11 +39,11 @@ export class MyScene extends CGFscene {
 
     //Objects connected to MyInterface
     this.displayAxis = true;              // acrescentamos aqui os elementos 
-    this.displayDiamond = true;
-    this.displayTriangle = true;
-    this.displayParallelogram = true;
-    this.displayTriangleSmall = true;
-    this.displayTriangleBig = true;
+    this.displayDiamond = false;
+    this.displayTriangle = false;
+    this.displayParallelogram = false;
+    this.displayTriangleSmall = false;
+    this.displayTriangleBig = false;
     
     this.scaleFactor = 1;
   }

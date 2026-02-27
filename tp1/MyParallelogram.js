@@ -10,8 +10,8 @@ export class MyParallelogram extends CGFobject {
     this.vertices = [
       0, 0, 0,   // 0 
       2, 0, 0,   // 1
-      1, 2, 0,   // 2
-      3, 2, 0    // 3
+      1, 1, 0,   // 2
+      3, 1, 0    // 3
     ];
 
     this.indices = [

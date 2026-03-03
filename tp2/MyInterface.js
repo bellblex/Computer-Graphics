@@ -19,30 +19,12 @@ export class MyInterface extends CGFinterface {
 
         //Checkbox element in GUI
         this.gui.add(this.scene, 'displayAxis').name('Display Axis');
-
-        //MyDiamond
-        this.gui.add(this.scene, 'displayDiamond').name('Diamond');
-
-        //MyTriangle
-        this.gui.add(this.scene, 'displayTrianglePink').name('Triangle');
-        
-        //MyParallelogram
-        this.gui.add(this.scene, 'displayParallelogram').name('Parallelogram');
         
         //MyTriangleSmall
         this.gui.add(this.scene, 'displayTriangleSmall').name('Triangle Small');
 
-        //MyTriangleBig
-        this.gui.add(this.scene, 'displayTriangleBigOrange').name('Triangle Big');
-        
-        //MyTriangleBig
-        this.gui.add(this.scene, 'displayTriangleBigBlue').name('Triangle Big');
-
-        //MyTriangleSmallPurple
-        this.gui.add(this.scene, 'displayTriangleSmallPurple').name('Triangle Small Purple');
-
-        //MyTriangleSmallRed
-        this.gui.add(this.scene, 'displayTriangleSmallRed').name('Triangle Small Red');
+        //MyTangram
+        this.gui.add(this.scene, 'displayTangram').name('MyTangram');
 
         //cube 
         this.gui.add(this.scene, 'displayCube').name('Cube');

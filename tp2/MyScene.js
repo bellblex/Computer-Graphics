@@ -32,18 +32,18 @@ export class MyScene extends CGFscene {
     //Initialize scene objects
     this.axis = new CGFaxis(this);
     this.diamond = new MyDiamond(this);
-    this.triangle = new MyTriangle(this);
+    this.triangleOrange = new MyTriangle(this);
     this.parallelogram = new MyParallelogram(this);
     this.triangleSmall = new MyTriangleSmall(this);
-    this.triangleBig = new MyTriangleBig(this);
+    this.triangleBigOrange = new MyTriangleBig(this);
 
     //Objects connected to MyInterface
     this.displayAxis = true;              // acrescentamos aqui os elementos 
     this.displayDiamond = false;
-    this.displayTriangle = false;
+    this.displayTriangleOrange = false;
     this.displayParallelogram = false;
     this.displayTriangleSmall = false;
-    this.displayTriangleBig = false;
+    this.displayTriangleBigOrange = true;
     
     this.scaleFactor = 1;
   }
@@ -103,16 +103,33 @@ export class MyScene extends CGFscene {
       1.0,
     ];
 
-    this.multMatrix(sca);
+    //this.multMatrix(sca);
 
     // ---- BEGIN Primitive drawing section
 
     // os objetos só aparecem se dermos display, se não existir então nada acontece e se não usarmos este if a checkbox nao funciona
-    if (this.displayDiamond) this.diamond.display();
-    if (this.displayTriangle) this.triangle.display();
+    if (this.displayDiamond){
+      this.pushMatrix(); 
+      this.translate(0, -(2 + Math.sqrt(2)/2), 0);
+      this.rotate(-Math.PI/4, 0, 0, 1);
+      this.diamond.display();
+      this.popMatrix();
+    }
+    if (this.displayTriangleOrange) {
+      this.pushMatrix(); 
+      this.translate(-1, -1, 0);
+      this.rotate(Math.PI/2, 0, 0, 1);
+      this.triangleOrange.display();
+      this.popMatrix();
+    }
     if (this.displayParallelogram) this.parallelogram.display();
     if (this.displayTriangleSmall) this.triangleSmall.display();
-    if (this.displayTriangleBig) this.triangleBig.display();
-    // ---- END Primitive drawing section
+    if (this.displayTriangleBigOrange) {
+      this.pushMatrix(); 
+      this.translate(-4, 0, 0);
+      //this.rotate(Math.PI, 0, 0, 1);
+      this.triangleBigOrange.display();
+      this.popMatrix();
+    }    // ---- END Primitive drawing section
   }
 }

@@ -4,7 +4,7 @@ import { MyTriangle } from "./MyTriangle.js";
 import { MyParallelogram } from "./MyParallelogram.js";
 import { MyTriangleSmall } from "./MyTriangleSmall.js";
 import { MyTriangleBig } from "./MyTriangleBig.js";
-
+import { MyUnitCube } from "./MyUnitCube.js";
 
 
 /**
@@ -36,6 +36,7 @@ export class MyScene extends CGFscene {
     this.parallelogram = new MyParallelogram(this);
     this.triangleSmall = new MyTriangleSmall(this);
     this.triangleBig = new MyTriangleBig(this);
+    this.cube = new MyUnitCube(this);
 
     //Objects connected to MyInterface
     this.displayAxis = true;              // acrescentamos aqui os elementos 
@@ -44,6 +45,7 @@ export class MyScene extends CGFscene {
     this.displayParallelogram = false;
     this.displayTriangleSmall = false;
     this.displayTriangleBig = false;
+    this.displayCube = false;
     
     this.scaleFactor = 1;
   }
@@ -113,6 +115,7 @@ export class MyScene extends CGFscene {
     if (this.displayParallelogram) this.parallelogram.display();
     if (this.displayTriangleSmall) this.triangleSmall.display();
     if (this.displayTriangleBig) this.triangleBig.display();
+    if (this.displayCube) this.cube.display();
     // ---- END Primitive drawing section
   }
 }

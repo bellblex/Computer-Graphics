@@ -115,7 +115,13 @@ export class MyScene extends CGFscene {
     if (this.displayParallelogram) this.parallelogram.display();
     if (this.displayTriangleSmall) this.triangleSmall.display();
     if (this.displayTriangleBig) this.triangleBig.display();
-    if (this.displayCube) this.cube.display();
+
+    if (this.displayCube){
+        this.pushMatrix();
+        this.translate(0, 0, -2);
+        this.cube.display();
+        this.popMatrix();
+    }
     // ---- END Primitive drawing section
   }
 }

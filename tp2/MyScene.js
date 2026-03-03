@@ -1,5 +1,4 @@
 import { CGFscene, CGFcamera, CGFaxis } from "../lib/CGF.js"; // temos sempre este import 
-import { MyTriangleSmall } from "./MyTriangleSmall.js";
 import { MyUnitCube } from "./MyUnitCube.js";
 import { MyUnitCubeQuad } from "./MyUnitCubeQuad.js";
 import { MyTangram } from "./MyTangram.js";
@@ -28,7 +27,6 @@ export class MyScene extends CGFscene {
 
     //Initialize scene objects
     this.axis = new CGFaxis(this);
-    this.triangleSmall = new MyTriangleSmall(this);
     this.cube = new MyUnitCube(this);
     this.cubeQuad = new MyUnitCubeQuad(this);
     this.tangram = new MyTangram(this);
@@ -36,7 +34,6 @@ export class MyScene extends CGFscene {
 
     //Objects connected to MyInterface
     this.displayAxis = true;              // acrescentamos aqui os elementos 
-    this.displayTriangleSmall = true;
     this.displayTangram = true;
     this.displayCube = true;
     this.displayCubeQuad = true;
@@ -102,7 +99,6 @@ export class MyScene extends CGFscene {
 
     // ---- BEGIN Primitive drawing section
 
-    if (this.displayTriangleSmall) this.triangleSmall.display();
     if (this.displayTangram) this.tangram.display();
      // ---- END Primitive drawing section
 

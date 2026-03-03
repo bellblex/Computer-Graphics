@@ -24,7 +24,7 @@ export class MyInterface extends CGFinterface {
         this.gui.add(this.scene, 'displayDiamond').name('Diamond');
 
         //MyTriangle
-        this.gui.add(this.scene, 'displayTriangleOrange').name('Triangle');
+        this.gui.add(this.scene, 'displayTrianglePink').name('Triangle');
         
         //MyParallelogram
         this.gui.add(this.scene, 'displayParallelogram').name('Parallelogram');
@@ -35,6 +35,9 @@ export class MyInterface extends CGFinterface {
         //MyTriangleBig
         this.gui.add(this.scene, 'displayTriangleBigOrange').name('Triangle Big');
         
+        //MyTriangleBig
+        this.gui.add(this.scene, 'displayTriangleBigBlue').name('Triangle Big');
+
         //cube 
         this.gui.add(this.scene, 'displayCube').name('Cube');
 

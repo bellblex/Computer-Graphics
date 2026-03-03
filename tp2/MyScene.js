@@ -33,20 +33,22 @@ export class MyScene extends CGFscene {
     //Initialize scene objects
     this.axis = new CGFaxis(this);
     this.diamond = new MyDiamond(this);
-    this.triangleOrange = new MyTriangle(this);
+    this.trianglePink = new MyTriangle(this);
     this.parallelogram = new MyParallelogram(this);
     this.triangleSmall = new MyTriangleSmall(this);
     this.triangleBigOrange = new MyTriangleBig(this);
+    this.triangleBigBlue = new MyTriangleBig(this);
     this.cube = new MyUnitCube(this);
     this.cubeQuad = new MyUnitCubeQuad(this);
 
     //Objects connected to MyInterface
     this.displayAxis = true;              // acrescentamos aqui os elementos 
     this.displayDiamond = true;
-    this.displayTriangleOrange = false;
+    this.displayTrianglePink = true;
     this.displayParallelogram = false;
     this.displayTriangleSmall = false;
     this.displayTriangleBigOrange = true;
+    this.displayTriangleBigBlue = true;
     this.displayCube = false;
     this.displayCubeQuad = false;
     
@@ -113,29 +115,38 @@ export class MyScene extends CGFscene {
     // ---- BEGIN Primitive drawing section
 
     // os objetos só aparecem se dermos display, se não existir então nada acontece e se não usarmos este if a checkbox nao funciona
+    if (this.displayTrianglePink) {
+      this.setDiffuse(1, 0.75, 0.79, 1);
+      this.pushMatrix(); 
+      this.translate(0, 2, 0);
+      this.rotate(5 * Math.PI/4, 0, 0, 1);
+      this.trianglePink.display();
+      this.popMatrix();
+    }
     if (this.displayDiamond){
+      this.setDiffuse(0,1,0,1);
       this.pushMatrix(); 
       this.translate(0, -Math.sqrt(8) - Math.sqrt(2)/2, 0);
       this.rotate(-Math.PI/4, 0, 0, 1);
       this.diamond.display();
       this.popMatrix();
     }
-    if (this.displayTriangleOrange) {
-      this.pushMatrix(); 
-      this.translate(-1, -1, 0);
-      this.rotate(Math.PI/2, 0, 0, 1);
-      this.triangleOrange.display();
-      this.popMatrix();
-    }
+    
     if (this.displayParallelogram) this.parallelogram.display();
     if (this.displayTriangleSmall) this.triangleSmall.display();
     if (this.displayTriangleBigOrange) {
+      this.setDiffuse(1, 0.64, 0,1);
       this.pushMatrix(); 
       this.translate(-Math.sqrt(2), -Math.sqrt(2), 0);
       this.rotate(-3*(Math.PI/4), 0, 0, 1);
       this.triangleBigOrange.display();
       this.popMatrix();
-    }    // ---- END Primitive drawing section
+    }    
+    if (this.displayTriangleBigBlue) {
+      this.setDiffuse(0,0,1,1);
+      this.triangleBigBlue.display();
+    } // ---- END Primitive drawing section
+
     if (this.displayCube){
         this.pushMatrix();
         this.translate(0, 0, -2);

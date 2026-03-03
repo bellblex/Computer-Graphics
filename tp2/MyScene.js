@@ -45,7 +45,7 @@ export class MyScene extends CGFscene {
     this.displayAxis = true;              // acrescentamos aqui os elementos 
     this.displayDiamond = true;
     this.displayTrianglePink = true;
-    this.displayParallelogram = false;
+    this.displayParallelogram = true;
     this.displayTriangleSmall = false;
     this.displayTriangleBigOrange = true;
     this.displayTriangleBigBlue = true;
@@ -132,7 +132,15 @@ export class MyScene extends CGFscene {
       this.popMatrix();
     }
     
-    if (this.displayParallelogram) this.parallelogram.display();
+    if (this.displayParallelogram){
+      this.setDiffuse(1, 1, 0, 1);
+      this.pushMatrix(); 
+      this.scale(1, -1, 1);
+      this.rotate(Math.PI/4,0,0,1);
+      this.parallelogram.display();
+      this.popMatrix();
+    }
+
     if (this.displayTriangleSmall) this.triangleSmall.display();
     if (this.displayTriangleBigOrange) {
       this.setDiffuse(1, 0.64, 0,1);

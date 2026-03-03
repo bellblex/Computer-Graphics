@@ -39,7 +39,7 @@ export class MyScene extends CGFscene {
 
     //Objects connected to MyInterface
     this.displayAxis = true;              // acrescentamos aqui os elementos 
-    this.displayDiamond = false;
+    this.displayDiamond = true;
     this.displayTriangleOrange = false;
     this.displayParallelogram = false;
     this.displayTriangleSmall = false;
@@ -110,7 +110,7 @@ export class MyScene extends CGFscene {
     // os objetos só aparecem se dermos display, se não existir então nada acontece e se não usarmos este if a checkbox nao funciona
     if (this.displayDiamond){
       this.pushMatrix(); 
-      this.translate(0, -(2 + Math.sqrt(2)/2), 0);
+      this.translate(0, -Math.sqrt(8) - Math.sqrt(2)/2, 0);
       this.rotate(-Math.PI/4, 0, 0, 1);
       this.diamond.display();
       this.popMatrix();
@@ -126,10 +126,12 @@ export class MyScene extends CGFscene {
     if (this.displayTriangleSmall) this.triangleSmall.display();
     if (this.displayTriangleBigOrange) {
       this.pushMatrix(); 
-      this.translate(-4, 0, 0);
-      //this.rotate(Math.PI, 0, 0, 1);
+      this.translate(-Math.sqrt(2), -Math.sqrt(2), 0);
+      this.rotate(-3*(Math.PI/4), 0, 0, 1);
       this.triangleBigOrange.display();
       this.popMatrix();
-    }    // ---- END Primitive drawing section
+    }    
+    
+    // ---- END Primitive drawing section
   }
 }

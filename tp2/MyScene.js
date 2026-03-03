@@ -36,8 +36,13 @@ export class MyScene extends CGFscene {
     this.trianglePink = new MyTriangle(this);
     this.parallelogram = new MyParallelogram(this);
     this.triangleSmall = new MyTriangleSmall(this);
+
     this.triangleBigOrange = new MyTriangleBig(this);
     this.triangleBigBlue = new MyTriangleBig(this);
+
+    this.trianglePurple = new MyTriangleSmall(this);
+    this.triangleRed = new MyTriangleSmall(this);
+
     this.cube = new MyUnitCube(this);
     this.cubeQuad = new MyUnitCubeQuad(this);
 
@@ -49,9 +54,10 @@ export class MyScene extends CGFscene {
     this.displayTriangleSmall = false;
     this.displayTriangleBigOrange = true;
     this.displayTriangleBigBlue = true;
-    this.displayCube = false;
-    this.displayCubeQuad = false;
-    
+    this.displayTriangleSmallPurple = true;
+    this.displayTriangleSmallRed = true;
+    this.displayCube = true;
+    this.displayCubeQuad = true;
     this.scaleFactor = 1;
   }
   initLights() {
@@ -131,7 +137,25 @@ export class MyScene extends CGFscene {
       this.diamond.display();
       this.popMatrix();
     }
-    
+
+    if (this.displayTriangleSmallPurple) {
+      this.setDiffuse(0.651 , 0.075, 0.78, 1);
+      this.pushMatrix(); 
+      this.translate(Math.SQRT2/2, -3*Math.SQRT2/2, 0);
+      this.rotate(3 * Math.PI / 4, 0, 0, 1);
+      this.trianglePurple.display();
+      this.popMatrix();
+    }  
+
+    if (this.displayTriangleSmallRed) {
+      this.setDiffuse(0.871 , 0.161, 0.161, 1);
+      this.pushMatrix(); 
+      this.translate(3*Math.SQRT2/2, -3*Math.SQRT2/2, 0);
+      this.rotate(3 * Math.PI / 4, 0, 0, 1);
+      this.triangleRed.display();
+      this.popMatrix();
+    }  
+
     if (this.displayParallelogram){
       this.setDiffuse(1, 1, 0, 1);
       this.pushMatrix(); 
@@ -150,6 +174,7 @@ export class MyScene extends CGFscene {
       this.triangleBigOrange.display();
       this.popMatrix();
     }    
+
     if (this.displayTriangleBigBlue) {
       this.setDiffuse(0,0,1,1);
       this.triangleBigBlue.display();

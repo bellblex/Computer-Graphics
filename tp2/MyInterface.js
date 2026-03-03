@@ -38,6 +38,12 @@ export class MyInterface extends CGFinterface {
         //MyTriangleBig
         this.gui.add(this.scene, 'displayTriangleBigBlue').name('Triangle Big');
 
+        //MyTriangleSmallPurple
+        this.gui.add(this.scene, 'displayTriangleSmallPurple').name('Triangle Small Purple');
+
+        //MyTriangleSmallRed
+        this.gui.add(this.scene, 'displayTriangleSmallRed').name('Triangle Small Red');
+
         //cube 
         this.gui.add(this.scene, 'displayCube').name('Cube');
 

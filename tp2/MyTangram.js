@@ -40,8 +40,19 @@ export class MyTangram extends CGFobject {
     // green diamond
     this.scene.setDiffuse(0, 1, 0, 1);
     this.scene.pushMatrix();
-    this.scene.translate(0, -Math.sqrt(8) - Math.sqrt(2) / 2, 0);
-    this.scene.rotate(-Math.PI / 4, 0, 0, 1);
+    const ang = -Math.PI / 4;
+    const cos = Math.cos(ang);
+    const sin = Math.sin(ang);
+    const ty = -Math.sqrt(8) - Math.sqrt(2) / 2;
+
+    const matrixDiamond = [
+      cos,  sin, 0, 0,
+      -sin, cos, 0, 0,
+      0,    0,   1, 0,  
+      0,    ty,  0, 1     
+    ];
+
+    this.scene.multMatrix(matrixDiamond);
     this.diamond.display();
     this.scene.popMatrix();
 

@@ -1,4 +1,4 @@
-import { CGFscene, CGFcamera, CGFaxis } from "../lib/CGF.js"; // temos sempre este import 
+import { CGFscene, CGFcamera, CGFaxis } from "../lib/CGF.js";
 import { MyUnitCube } from "./MyUnitCube.js";
 import { MyUnitCubeQuad } from "./MyUnitCubeQuad.js";
 import { MyTangram } from "./MyTangram.js";
@@ -76,47 +76,38 @@ export class MyScene extends CGFscene {
 
     this.setDefaultAppearance();
 
-    var sca = [
-      this.scaleFactor,
-      0.0,
-      0.0,
-      0.0,
-      0.0,
-      this.scaleFactor,
-      0.0,
-      0.0,
-      0.0,
-      0.0,
-      this.scaleFactor,
-      0.0,
-      0.0,
-      0.0,
-      0.0,
-      1.0,
-    ];
-
-    this.multMatrix(sca);
+    this.scale(this.scaleFactor, this.scaleFactor, this.scaleFactor);
 
     // ---- BEGIN Primitive drawing section
 
-    if (this.displayTangram) this.tangram.display();
-     // ---- END Primitive drawing section
+    this.pushMatrix();
+    this.rotate(-Math.PI / 2, 1, 0, 0);
 
-    if (this.displayCube){
+    if (this.displayTangram) {
         this.pushMatrix();
-        this.translate(0, 0, -2);
-        this.cube.display();
+        this.translate(0, 0, 0.01);
+        this.tangram.display();
         this.popMatrix();
     }
 
-    if (this.displayCubeQuad) {
+    if (this.displayCube || this.displayCubeQuad) {
         this.pushMatrix();
-        this.translate(0, 0, -2); 
-        this.cubeQuad.display();
+        this.translate(0, 0, -0.5);
+        
+        this.scale(8, 8, 1); 
+
+        if (this.displayCube) {
+            this.cube.display();
+        }
+        if (this.displayCubeQuad) {
+            this.cubeQuad.display();
+        }
+        
         this.popMatrix();
     }
-    }    
-    
+
+    this.popMatrix();
+
     // ---- END Primitive drawing section
   }
-
+}

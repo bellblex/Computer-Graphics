@@ -90,23 +90,18 @@ export class MyScene extends CGFscene {
         this.popMatrix();
     }
 
-    //if (this.displayCube || this.displayCubeQuad) {
-    //    this.pushMatrix();
-    //    this.translate(0, 0, -0.5);
-        
-    //    this.scale(8, 8, 1); 
-
-    //    if (this.displayCube) {
-    //        this.cube.display();
-    //    }
-    //    if (this.displayCubeQuad) {
-    //        this.cubeQuad.display();
-    //    }
-        
-    //    this.popMatrix();
-    //}
-
-    this.popMatrix();
+      if (this.displayCube || this.displayCubeQuad) {
+        this.pushMatrix();
+        this.translate(0, -0.4, -0.5); 
+        this.scale(8, 8, 1); 
+        if (this.displayCube) {
+            this.cube.display();
+        }
+        if (this.displayCubeQuad) {
+            this.cubeQuad.display();
+        }
+        this.popMatrix();
+    }
 
     // ---- END Primitive drawing section
   }

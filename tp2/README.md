@@ -8,4 +8,8 @@
 
 ![Screenshot 1](screenshots/cg-t08g01-tp2-1.png)
 
-- In the second one we implemented a unit cube centered at the origin with coordinates ranging from (-0.5, -0.5, -0.5) to (0.5, 0.5, 0.5). First, we created the cube using a single triangle mesh by defining its eight vertices and the indices that form the faces of the cube. After that we applied geometric transformations so that the cube would appear behind the Tangram figure and act as a base. Finally, we created another version of the cube using reusable geometry by defining a MyQuad class representing a square and using it in the MyUnitCubeQuad class to construct the cube faces through rotations and translations.
+- In the second one we implemented a unit cube centered at the origin with coordinates ranging from (-0.5, -0.5, -0.5) to (0.5, 0.5, 0.5). First, we created the cube using a single triangle mesh by defining its eight vertices and the indices that form the faces of the cube. After that we applied geometric transformations so that the cube would appear behind the Tangram figure and act as a base. For the cube to be big enough we had to scale it, so we applied this transformation.
+After that we had to  rotate it so it's on the XZ axis, and apply another translate so that the upper left vertex of the base is at the origin. 
+For this exercise we had some difficulties understanding where the cube should be and how big the cube should also be. 
+
+![Screenshot 1](screenshots/cg-t08g01-tp2-2.png)

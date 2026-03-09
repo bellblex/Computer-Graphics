@@ -85,15 +85,16 @@ export class MyScene extends CGFscene {
 
     if (this.displayTangram) {
         this.pushMatrix();
-        this.translate(0, 0, 0.01);
+        this.translate(4, -3.6, 0.1);
         this.tangram.display();
         this.popMatrix();
     }
 
       if (this.displayCube || this.displayCubeQuad) {
+        this.setDiffuse(0,0,0,1);
         this.pushMatrix();
-        this.translate(0, -0.4, -0.5); 
-        this.scale(8, 8, 1); 
+        this.translate(4, -4, -4); 
+        this.scale(8, 8, 8); 
         if (this.displayCube) {
             this.cube.display();
         }

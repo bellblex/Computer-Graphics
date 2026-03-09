@@ -91,7 +91,7 @@ export class MyScene extends CGFscene {
     }
 
       if (this.displayCube || this.displayCubeQuad) {
-        this.setDiffuse(0,0,0,1);
+        this.setDiffuse(1,0,0,1);
         this.pushMatrix();
         this.translate(4, -4, -4); 
         this.scale(8, 8, 8); 

@@ -13,3 +13,8 @@ After that we had to  rotate it so it's on the XZ axis, and apply another transl
 For this exercise we had some difficulties understanding where the cube should be and how big the cube should also be. 
 
 ![Screenshot 1](screenshots/cg-t08g01-tp2-2.png)
+
+- Finally, we created another version of the cube using reusable geometry by defining a MyQuad class representing a square and using it in the MyUnitCubeQuad class to construct the cube faces through rotations and translations.
+We observe that the result is visually the same but the changes occur in the way we create our cube. 
+
+![Screenshot 1](screenshots/cg-t08g01-tp2-3.png)

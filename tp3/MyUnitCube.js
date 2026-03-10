@@ -52,6 +52,20 @@ export class MyUnitCube extends CGFobject {
             0, 5, 1
         ];
 
+        this.normals = [
+            // Costas 
+            0, 0, -1,   // 0
+            0, 0, -1,   // 1
+            0, 0, -1,   // 2
+            0, 0, -1,   // 3
+
+            // Frente 
+            0, 0, 1,    // 4
+            0, 0, 1,    // 5
+            0, 0, 1,    // 6
+            0, 0, 1     // 7
+        ] 
+
         this.primitiveType = this.scene.gl.TRIANGLES;
 
         this.initGLBuffers();

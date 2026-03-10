@@ -27,6 +27,29 @@ export class MyTangram extends CGFobject {
     this.triangleRed = new MyTriangleSmall(scene);
   }
 
+  // this will enable the normals to appear on every piece of the tangram 
+  enableNormalViz() {
+    this.diamond.enableNormalViz();
+    this.trianglePink.enableNormalViz();
+    this.parallelogram.enableNormalViz();
+    this.triangleSmall.enableNormalViz();
+    this.triangleBigOrange.enableNormalViz();
+    this.triangleBigBlue.enableNormalViz();
+    this.trianglePurple.enableNormalViz();
+    this.triangleRed.enableNormalViz();
+  }
+
+  disableNormalViz() {
+    this.diamond.disableNormalViz();
+    this.trianglePink.disableNormalViz();
+    this.parallelogram.disableNormalViz();
+    this.triangleSmall.disableNormalViz();
+    this.triangleBigOrange.disableNormalViz();
+    this.triangleBigBlue.disableNormalViz();
+    this.trianglePurple.disableNormalViz();
+    this.triangleRed.disableNormalViz();
+  }
+
   display() {
     
     // medium pink triangle

@@ -24,6 +24,20 @@ export class MyParallelogram extends CGFobject {
       2, 3, 1
     ];
 
+    this.normals = [
+      // atrás  
+      0, 0, -1, 
+      0, 0, -1, 
+      0, 0, -1, 
+      0, 0, -1,
+
+      // frente 
+      0, 0, 1, 
+      0, 0, 1, 
+      0, 0, 1, 
+      0, 0, 1
+    ];
+
     this.primitiveType = this.scene.gl.TRIANGLES;
     this.initGLBuffers();
   }

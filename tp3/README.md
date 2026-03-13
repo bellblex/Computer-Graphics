@@ -24,3 +24,12 @@ In this case the more we increase the shininess the less of the plane we see, th
 
 #### *Attenuation* 
 14) When we set the light to this position we have a light in the middle of the plane, when we approximate the source of light a small part of the plane is illuminated, otherwise when we move away the source, a bigger part of the plane is illuminated, the more we move away the bigger the part of the plane is.
+
+### EXERCICES 
+#### *Part 1*
+2) Once we implemented all the other objects and we try some experiments we can see that the lightning is not what we expected, this is due to the normals not being implemented the right way, So we have to change that. 
+3) For the lightning to be like we want we have to implement the normals. First of all we have to enable the normals to be shown so we implemented `enableNormalViz`. When then appear we can clearly see that they are in the wrong direction so we have to change that. Those normals are changed directly on the file of each object using `this.normals`. Once this is done we can see that the light is acting as we were expecting it to do. 
+4) We defined a new material, that we called Wood with a low specular. Once we create it and add it to the list of materials this is the result we have : 
+
+![Screenshot 1](screenshots/cg-t08g01-tp3-1.png)
+

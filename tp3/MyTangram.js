@@ -98,7 +98,7 @@ export class MyTangram extends CGFobject {
     this.scene.popMatrix();
 
     // green diamond
-    this.materialGreen.apply(); 
+    this.scene.customMaterial.apply(); 
     this.scene.pushMatrix();
     const ang = -Math.PI / 4;
     const cos = Math.cos(ang);

@@ -33,3 +33,8 @@ In this case the more we increase the shininess the less of the plane we see, th
 
 ![Screenshot 1](screenshots/cg-t08g01-tp3-1.png)
 
+5) In the MyTangram class we had to change the `setdiffuse` that we had made before to the definition of each color as a material. After defining the new materials we had to call them every time we displayed a new object. 
+
+6) To but a new material on the diamond we just had to change the `this.materialGreen.apply()` with the custom material. Once this is done we can custom the diamond with the color that we want. 
+
+![Screenshot 1](screenshots/cg-t08g01-tp3-2.png)

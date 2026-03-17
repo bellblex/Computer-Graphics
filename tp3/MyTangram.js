@@ -86,6 +86,17 @@ export class MyTangram extends CGFobject {
     this.trianglePurple.enableNormalViz();
     this.triangleRed.enableNormalViz();
   }
+  
+  disableNormalViz() {
+    this.diamond.disableNormalViz();
+    this.trianglePink.disableNormalViz();
+    this.parallelogram.disableNormalViz();
+    this.triangleSmall.disableNormalViz();
+    this.triangleBigOrange.disableNormalViz();
+    this.triangleBigBlue.disableNormalViz();
+    this.trianglePurple.disableNormalViz();
+    this.triangleRed.disableNormalViz();
+  }
 
   display() {
     

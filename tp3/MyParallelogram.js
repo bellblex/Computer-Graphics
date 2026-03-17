@@ -11,7 +11,13 @@ export class MyParallelogram extends CGFobject {
       0, 0, 0,   // 0 
       2, 0, 0,   // 1
       1, 1, 0,   // 2
-      3, 1, 0    // 3
+      3, 1, 0,   // 3
+
+      0, 0, 0,   // 4 
+      2, 0, 0,   // 5
+      1, 1, 0,   // 6
+      3, 1, 0,   // 7
+
     ];
 
     this.indices = [
@@ -20,8 +26,8 @@ export class MyParallelogram extends CGFobject {
       1, 3, 2,
 
       // trás
-      2, 1, 0,
-      2, 3, 1
+      6, 5, 4,
+      6, 7, 5
     ];
 
     this.normals = [

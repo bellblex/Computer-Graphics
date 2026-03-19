@@ -75,4 +75,10 @@ export class MyPrism extends CGFobject {
         this.primitiveType = this.scene.gl.TRIANGLES;
         this.initGLBuffers();
     }
+    updateBuffers(complexity) {
+    this.slices = Math.round(3 + complexity * 17);
+
+    this.initBuffers();
+    this.initGLBuffers();
+}
 }

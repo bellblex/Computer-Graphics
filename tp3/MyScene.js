@@ -5,30 +5,26 @@ import { MyPlane } from "./MyPlane.js";
 import { MyUnitCube } from "./MyUnitCube.js";
 import { MyTangram } from "./MyTangram.js";
 import { MyPrism } from "./MyPrism.js";
+import { MyCylinder } from "./MyCylinder.js"; // ✅ NOVO
 
-/**
-* MyScene
-* @constructor
-*/
 export class MyScene extends CGFscene {
     constructor() {
         super();
     }
+
     init(application) {
         super.init(application);
         this.initCameras();
         this.initLights();
         this.initMaterials();
 
-        //Background color
         this.gl.clearColor(0.0, 0.0, 0.0, 1.0);
-
         this.gl.clearDepth(100.0);
         this.gl.enable(this.gl.DEPTH_TEST);
         this.gl.enable(this.gl.CULL_FACE);
         this.gl.depthFunc(this.gl.LEQUAL);
 
-        //Initialize scene objects
+        // 🔹 OBJETOS
         this.axis = new CGFaxis(this);
         this.plane = new MyPlane(this, 5);
         this.cone = new MyCone(this, 3, 1);
@@ -36,11 +32,12 @@ export class MyScene extends CGFscene {
         this.tangram = new MyTangram(this);
         this.unitcube = new MyUnitCube(this);
         this.prism = new MyPrism(this, 8, 20);
+        this.cylinder = new MyCylinder(this, 8, 20);
 
-        this.objects = [this.plane, this.pyramid, this.cone, this.tangram, this.unitcube, this.prism];
+        this.objects = [this.plane, this.pyramid, this.cone, this.tangram, this.unitcube, this.prism, this.cylinder];
 
         // Labels and ID's for object selection on MyInterface
-        this.objectIDs = { 'Plane': 0, 'Pyramid': 1, 'Cone': 2, 'Tangram': 3, 'Unit Cube': 4, 'Prism': 5 };
+        this.objectIDs = { 'Plane': 0, 'Pyramid': 1, 'Cone': 2, 'Tangram': 3, 'Unit Cube': 4, 'Prism': 5, 'Cylinder': 6 };
 
         //Other variables connected to MyInterface
         this.selectedObject = 0;
@@ -49,7 +46,6 @@ export class MyScene extends CGFscene {
         this.displayNormals = false;
         this.objectComplexity = 0.5;
         this.scaleFactor = 2.0;
-
     }
     initLights() {
         this.setGlobalAmbientLight(0.3, 0.3, 0.3, 1.0);
@@ -69,26 +65,29 @@ export class MyScene extends CGFscene {
         this.lights[1].update();
     }
     initCameras() {
-        this.camera = new CGFcamera(0.4, 0.1, 500, vec3.fromValues(10, 10, 10), vec3.fromValues(0, 0, 0));
+        this.camera = new CGFcamera(
+            0.4,
+            0.1,
+            500,
+            vec3.fromValues(10, 10, 10),
+            vec3.fromValues(0, 0, 0)
+        );
     }
 
-    hexToRgbA(hex)
-    {
+    hexToRgbA(hex) {
         var ret;
-        //either we receive a html/css color or a RGB vector
-        if(/^#([A-Fa-f0-9]{3}){1,2}$/.test(hex)){
-            ret=[
-                parseInt(hex.substring(1,3),16).toPrecision()/255.0,
-                parseInt(hex.substring(3,5),16).toPrecision()/255.0,
-                parseInt(hex.substring(5,7),16).toPrecision()/255.0,
+        if (/^#([A-Fa-f0-9]{3}){1,2}$/.test(hex)) {
+            ret = [
+                parseInt(hex.substring(1, 3), 16) / 255.0,
+                parseInt(hex.substring(3, 5), 16) / 255.0,
+                parseInt(hex.substring(5, 7), 16) / 255.0,
                 1.0
             ];
-        }
-        else
-            ret=[
-                hex[0].toPrecision()/255.0,
-                hex[1].toPrecision()/255.0,
-                hex[2].toPrecision()/255.0,
+        } else
+            ret = [
+                hex[0] / 255.0,
+                hex[1] / 255.0,
+                hex[2] / 255.0,
                 1.0
             ];
         return ret;
@@ -98,72 +97,70 @@ export class MyScene extends CGFscene {
         this.customMaterial.setAmbient(...this.hexToRgbA(this.customMaterialValues['Ambient']));
         this.customMaterial.setDiffuse(...this.hexToRgbA(this.customMaterialValues['Diffuse']));
         this.customMaterial.setSpecular(...this.hexToRgbA(this.customMaterialValues['Specular']));
-
         this.customMaterial.setShininess(this.customMaterialValues['Shininess']);
+    }
 
-    };
-
-    updateObjectComplexity(){
+    updateObjectComplexity() {
         this.objects[this.selectedObject].updateBuffers(this.objectComplexity);
     }
 
-
     initMaterials() {
-        // Red Ambient (no diffuse, no specular)
         this.material1 = new CGFappearance(this);
         this.material1.setAmbient(1, 0, 0, 1.0);
         this.material1.setDiffuse(0, 0, 0, 1.0);
         this.material1.setSpecular(0, 0, 0, 1.0);
         this.material1.setShininess(10.0);
 
-        // Red Diffuse (no ambient, no specular)
         this.material2 = new CGFappearance(this);
         this.material2.setAmbient(0.0, 0.0, 0.0, 1.0);
         this.material2.setDiffuse(1, 0, 0, 1.0);
         this.material2.setSpecular(0, 0, 0, 1.0);
         this.material2.setShininess(10.0);
 
-        // Red Specular (no ambient, no diffuse)
         this.material3 = new CGFappearance(this);
         this.material3.setAmbient(0, 0, 0, 1.0);
         this.material3.setDiffuse(0, 0, 0, 1.0);
         this.material3.setSpecular(1, 0, 0, 1.0);
         this.material3.setShininess(10.0);
 
-        // Wood look alike material (with low specular)
-        this.materialWood = new CGFappearance(this); 
-        this.materialWood.setAmbient(0.4, 0.25, 0.1, 1.0); 
-        this.materialWood.setDiffuse(0.6, 0.35, 0.15, 1.0); 
-        this.materialWood.setSpecular(0.05, 0.05, 0.05, 1.0); 
-        this.materialWood.setShininess(5.0); 
-
-        // Custom material (can be changed in the interface)
-        // initially midrange values on ambient, diffuse and specular, on R, G and B respectively
+        this.materialWood = new CGFappearance(this);
+        this.materialWood.setAmbient(0.4, 0.25, 0.1, 1.0);
+        this.materialWood.setDiffuse(0.6, 0.35, 0.15, 1.0);
+        this.materialWood.setSpecular(0.05, 0.05, 0.05, 1.0);
+        this.materialWood.setShininess(5.0);
 
         this.customMaterialValues = {
             'Ambient': '#0000ff',
             'Diffuse': '#ff0000',
             'Specular': '#000000',
             'Shininess': 10
-        }
-        this.customMaterial = new CGFappearance(this);
+        };
 
+        this.customMaterial = new CGFappearance(this);
         this.updateCustomMaterial();
 
-        this.materials = [this.material1, this.material2, this.material3, this.customMaterial, this.materialWood];
+        this.materials = [
+            this.material1,
+            this.material2,
+            this.material3,
+            this.customMaterial,
+            this.materialWood
+        ];
 
-        // Labels and ID's for object selection on MyInterface
-        this.materialIDs = {'Red Ambient': 0, 'Red Diffuse': 1, 'Red Specular': 2, 'Custom': 3, 'Wood': 4 };
+        this.materialIDs = {
+            'Red Ambient': 0,
+            'Red Diffuse': 1,
+            'Red Specular': 2,
+            'Custom': 3,
+            'Wood': 4
+        };
     }
     display() {
-        // ---- BEGIN Background, camera and axis setup
-        // Clear image and depth buffer everytime we update the scene
         this.gl.viewport(0, 0, this.gl.canvas.width, this.gl.canvas.height);
         this.gl.clear(this.gl.COLOR_BUFFER_BIT | this.gl.DEPTH_BUFFER_BIT);
         // Initialize Model-View matrix as identity (no transformation
         this.updateProjectionMatrix();
         this.loadIdentity();
-        // Apply transformations corresponding to the camera position relative to the origin
         this.applyViewMatrix();
         
         this.lights[0].update();
@@ -178,7 +175,7 @@ export class MyScene extends CGFscene {
         this.materials[this.selectedMaterial].apply();
 
         this.pushMatrix();
-        this.scale(this.scaleFactor,this.scaleFactor,this.scaleFactor);
+        this.scale(this.scaleFactor, this.scaleFactor, this.scaleFactor);
         
         if (this.displayNormals)
             this.objects[this.selectedObject].enableNormalViz();
@@ -187,6 +184,5 @@ export class MyScene extends CGFscene {
         
         this.objects[this.selectedObject].display();
         this.popMatrix();
-        // ---- END Primitive drawing section
     }
 }

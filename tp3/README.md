@@ -38,3 +38,9 @@ In this case the more we increase the shininess the less of the plane we see, th
 6) To but a new material on the diamond we just had to change the `this.materialGreen.apply()` with the custom material. Once this is done we can custom the diamond with the color that we want. 
 
 ![Screenshot 1](screenshots/cg-t08g01-tp3-2.png)
+
+#### *Part 2* 
+![Screenshot 1](screenshots/cg-t08g01-tp3-3.png)
+
+#### *Part 3* 
+![Screenshot 1](screenshots/cg-t08g01-tp3-4.png)

@@ -18,7 +18,7 @@ export class MyCylinder extends CGFobject {
         const alpha = 2 * Math.PI / this.slices;
         const stackHeight = 1 / this.stacks;
 
-        // 🔹 VÉRTICES + NORMAIS
+        // VÉRTICES + NORMAIS
         for (let j = 0; j <= this.stacks; j++) {
             const z = j * stackHeight;
 
@@ -36,7 +36,7 @@ export class MyCylinder extends CGFobject {
             }
         }
 
-        // 🔹 ÍNDICES
+        // ÍNDICES
         const vertsPerRow = this.slices + 1;
 
         for (let j = 0; j < this.stacks; j++) {

@@ -42,3 +42,5 @@ In this case the more we increase the shininess the less of the plane we see, th
 #### *Part 2* 
 ![Screenshot 1](screenshots/cg-t08g01-tp3-3.png)
 
+#### *Part 3* 
+![Screenshot 1](screenshots/cg-t08g01-tp3-4.png)

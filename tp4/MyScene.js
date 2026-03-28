@@ -124,7 +124,9 @@ export class MyScene extends CGFscene {
         
         // this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_MAG_FILTER, this.gl.NEAREST);
 
+    //if (this.quad)
         this.quad.display();
+        
 
         // ---- END Primitive drawing section
     }

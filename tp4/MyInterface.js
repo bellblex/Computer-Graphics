@@ -13,38 +13,42 @@ export class MyInterface extends CGFinterface {
         // call CGFinterface init
         super.init(application);
         
-        // init GUI. For more information on the methods, check:
-        // https://github.com/dataarts/dat.gui/blob/master/API.md
+        // init GUI
         this.gui = new dat.GUI();
         
-        var obj = this;
-
-        //Checkbox element in GUI
+        // Checkboxes para visibilidade dos objetos
         this.gui.add(this.scene, 'displayAxis').name('Display Axis');
+        this.gui.add(this.scene, 'displayQuad').name('Display Quad');
+        this.gui.add(this.scene, 'displayTangram').name('Display Tangram');
+        this.gui.add(this.scene, 'displayCube').name('Display Cube');
 
-        //this.gui.add(this.scene, 'displayQuad').name('Display Quad');
+        // Slider para o fator de escala global
+        this.gui.add(this.scene, 'scaleFactor', 0.1, 10.0).name('Scale');
 
+        // Pasta para controlos de Textura do MyQuad
+        var fTextures = this.gui.addFolder('Quad Textures');
+        fTextures.add(this.scene, 'selectedTexture', this.scene.textureIds).name('Selected Texture').onChange(this.scene.updateAppliedTexture.bind(this.scene));
+        fTextures.add(this.scene, 'wrapS', this.scene.wrappingS).name('Wrap S').onChange(this.scene.updateTextureWrapping.bind(this.scene));
+        fTextures.add(this.scene, 'wrapT', this.scene.wrappingT).name('Wrap T').onChange(this.scene.updateTextureWrapping.bind(this.scene));
+
+        // Pasta para Coordenadas de Textura manuais do MyQuad
+        var fCoords = this.gui.addFolder('Quad Tex Coords');
         
-
-        //Dropdown for textures
-        this.gui.add(this.scene, 'selectedTexture', this.scene.textureIds).name('Selected Texture').onChange(this.scene.updateAppliedTexture.bind(this.scene));
-        //Dropdown for wrapping (S)
-        this.gui.add(this.scene, 'wrapS', this.scene.wrappingS).name('Wrap S').onChange(this.scene.updateTextureWrapping.bind(this.scene));
-        this.gui.add(this.scene, 'wrapT', this.scene.wrappingT).name('Wrap T').onChange(this.scene.updateTextureWrapping.bind(this.scene));
-
-        //Groups for Texture coordinates per vertex (MyQuad)
-        var f0 = this.gui.addFolder('Top Left Coords')
-        f0.add(this.scene.texCoords, '4', -5.0, 5.0, 0.1).name('S Coord').onChange(this.scene.updateTexCoords.bind(this.scene)).step(0.001);
-        f0.add(this.scene.texCoords, '5', -5.0, 5.0, 0.1).name('T Coord').onChange(this.scene.updateTexCoords.bind(this.scene)).step(0.001);
-        var f1 = this.gui.addFolder('Top Right Coords')
-        f1.add(this.scene.texCoords, '6', -5.0, 5.0, 0.1).name('S Coord').onChange(this.scene.updateTexCoords.bind(this.scene)).step(0.001);
-        f1.add(this.scene.texCoords, '7', -5.0, 5.0, 0.1).name('T Coord').onChange(this.scene.updateTexCoords.bind(this.scene)).step(0.001);
-        var f2 = this.gui.addFolder('Bottom Left Coords')
-        f2.add(this.scene.texCoords, '0', -5.0, 5.0, 0.1).name('S Coord').onChange(this.scene.updateTexCoords.bind(this.scene)).step(0.001);
-        f2.add(this.scene.texCoords, '1', -5.0, 5.0, 0.1).name('T Coord').onChange(this.scene.updateTexCoords.bind(this.scene)).step(0.001);
-        var f3 = this.gui.addFolder('Bottom Right Coords')
-        f3.add(this.scene.texCoords, '2', -5.0, 5.0, 0.1).name('S Coord').onChange(this.scene.updateTexCoords.bind(this.scene)).step(0.001);
-        f3.add(this.scene.texCoords, '3', -5.0, 5.0, 0.1).name('T Coord').onChange(this.scene.updateTexCoords.bind(this.scene)).step(0.001);
+        var f0 = fCoords.addFolder('Top Left (V2)');
+        f0.add(this.scene.texCoords, '4', -5.0, 5.0, 0.1).name('S').onChange(this.scene.updateTexCoords.bind(this.scene)).step(0.001);
+        f0.add(this.scene.texCoords, '5', -5.0, 5.0, 0.1).name('T').onChange(this.scene.updateTexCoords.bind(this.scene)).step(0.001);
+        
+        var f1 = fCoords.addFolder('Top Right (V3)');
+        f1.add(this.scene.texCoords, '6', -5.0, 5.0, 0.1).name('S').onChange(this.scene.updateTexCoords.bind(this.scene)).step(0.001);
+        f1.add(this.scene.texCoords, '7', -5.0, 5.0, 0.1).name('T').onChange(this.scene.updateTexCoords.bind(this.scene)).step(0.001);
+        
+        var f2 = fCoords.addFolder('Bottom Left (V0)');
+        f2.add(this.scene.texCoords, '0', -5.0, 5.0, 0.1).name('S').onChange(this.scene.updateTexCoords.bind(this.scene)).step(0.001);
+        f2.add(this.scene.texCoords, '1', -5.0, 5.0, 0.1).name('T').onChange(this.scene.updateTexCoords.bind(this.scene)).step(0.001);
+        
+        var f3 = fCoords.addFolder('Bottom Right (V1)');
+        f3.add(this.scene.texCoords, '2', -5.0, 5.0, 0.1).name('S').onChange(this.scene.updateTexCoords.bind(this.scene)).step(0.001);
+        f3.add(this.scene.texCoords, '3', -5.0, 5.0, 0.1).name('T').onChange(this.scene.updateTexCoords.bind(this.scene)).step(0.001);
 
         return true;
     }

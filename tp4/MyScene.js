@@ -1,5 +1,7 @@
 import { CGFscene, CGFcamera, CGFaxis, CGFappearance, CGFtexture } from "../lib/CGF.js";
 import { MyQuad } from "./MyQuad.js";
+import { MyTangram } from "./MyTangram.js";
+import { MyUnitCubeQuad } from "./MyUnitCubeQuad.js";
 
 /**
  * MyScene
@@ -15,20 +17,36 @@ export class MyScene extends CGFscene {
         this.initCameras();
         this.initLights();
 
-        //Background color
+        // Background color
         this.gl.clearColor(0.0, 0.0, 0.0, 1.0);
-
         this.gl.clearDepth(100.0);
         this.gl.enable(this.gl.DEPTH_TEST);
         this.gl.enable(this.gl.CULL_FACE);
         this.gl.depthFunc(this.gl.LEQUAL);
         this.enableTextures(true);
 
-        //Initialize scene objects
+        // Initialize scene objects
         this.axis = new CGFaxis(this);
         this.quad = new MyQuad(this);
+        this.tangram = new MyTangram(this);
 
-        //------ Applied Material
+        // ------ Minecraft Textures
+        this.textureMineSide = new CGFtexture(this, 'images/mineSide.png');
+        this.textureMineTop = new CGFtexture(this, 'images/mineTop.png');
+        this.textureMineBottom = new CGFtexture(this, 'images/mineBottom.png');
+
+        // Inicializar o Cubo com as 6 texturas (Topo, Frente, Direita, Trás, Esquerda, Fundo)
+        this.mineCube = new MyUnitCubeQuad(
+            this,
+            this.textureMineTop,    // Top (+Y)
+            this.textureMineSide,   // Front (+Z)
+            this.textureMineSide,   // Right (+X)
+            this.textureMineSide,   // Back (-Z)
+            this.textureMineSide,   // Left (-X)
+            this.textureMineBottom  // Bottom (-Y)
+        );
+
+        // ------ Applied Material for Quad
         this.quadMaterial = new CGFappearance(this);
         this.quadMaterial.setAmbient(0.1, 0.1, 0.1, 1);
         this.quadMaterial.setDiffuse(0.9, 0.9, 0.9, 1);
@@ -36,36 +54,44 @@ export class MyScene extends CGFscene {
         this.quadMaterial.setShininess(10.0);
         this.quadMaterial.loadTexture('images/default.png');
         this.quadMaterial.setTextureWrap('REPEAT', 'REPEAT');
-        //------
 
-        //------ Textures
+        // ------ Quad Textures para o Menu Dropdown
         this.texture1 = new CGFtexture(this, 'images/board.jpg');
         this.texture2 = new CGFtexture(this, 'images/floor.png');
         this.texture3 = new CGFtexture(this, 'images/window.jpg');
-        //-------
+        this.textures = [this.texture1, this.texture2, this.texture3];
 
-        //-------Objects connected to MyInterface
+        // ------- Objects connected to MyInterface
         this.displayAxis = true;
-        this.scaleFactor = 5;
-        this.selectedTexture = -1;        
+        this.displayQuad = true;
+        this.displayTangram = true;
+        this.displayCube = true;
+        
+        this.scaleFactor = 1;
+        this.selectedTexture = 0; 
         this.wrapS = 0;
         this.wrapT = 0;
 
-        this.textures = [this.texture1, this.texture2, this.texture3];
+        // Coordenadas iniciais do Quad
         this.texCoords = [0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0];
         this.wrappingMethods = ['REPEAT', 'CLAMP_TO_EDGE', 'MIRRORED_REPEAT'];
 
         this.textureIds = { 'Board': 0, 'Floor': 1, 'Window': 2 };
         this.wrappingS = { 'Repeat': 0, 'Clamp to edge': 1, 'Mirrored repeat': 2 };
         this.wrappingT = { 'Repeat': 0, 'Clamp to edge': 1, 'Mirrored repeat': 2 };
-
-      }
+    }
 
     initLights() {
         this.lights[0].setPosition(5, 2, 5, 1);
         this.lights[0].setDiffuse(1.0, 1.0, 1.0, 1.0);
         this.lights[0].enable();
         this.lights[0].update();
+
+        // Adicionar uma segunda luz para iluminar melhor as faces do Tangram e Cubo
+        this.lights[1].setPosition(-5, 5, -5, 1);
+        this.lights[1].setDiffuse(0.5, 0.5, 0.5, 1.0);
+        this.lights[1].enable();
+        this.lights[1].update();
     }
 
     initCameras() {
@@ -79,31 +105,27 @@ export class MyScene extends CGFscene {
         this.setShininess(10.0);
     }
 
-    //Function that resets selected texture in quadMaterial
+    // Chamado pelo MyInterface quando mudas a textura no dropdown
     updateAppliedTexture() {
         this.quadMaterial.setTexture(this.textures[this.selectedTexture]);
     }
 
-    //Function that updates wrapping mode in quadMaterial
+    // Chamado pelo MyInterface quando mudas o Wrapping (Repeat, Clamp, etc)
     updateTextureWrapping() {
         this.quadMaterial.setTextureWrap(this.wrappingMethods[this.wrapS], this.wrappingMethods[this.wrapT]);
     }
 
-    //Function that updates texture coordinates in MyQuad
+    // Chamado pelo MyInterface quando moves os sliders de S e T
     updateTexCoords() {
         this.quad.updateTexCoords(this.texCoords);
     }
 
     display() {
-  
         // ---- BEGIN Background, camera and axis setup
-        // Clear image and depth buffer everytime we update the scene
         this.gl.viewport(0, 0, this.gl.canvas.width, this.gl.canvas.height);
         this.gl.clear(this.gl.COLOR_BUFFER_BIT | this.gl.DEPTH_BUFFER_BIT);
-        // Initialize Model-View matrix as identity (no transformation
         this.updateProjectionMatrix();
         this.loadIdentity();
-        // Apply transformations corresponding to the camera position relative to the origin
         this.applyViewMatrix();
 
         // Draw axis
@@ -111,23 +133,39 @@ export class MyScene extends CGFscene {
             this.axis.display();
 
         this.setDefaultAppearance();
-
         this.scale(this.scaleFactor, this.scaleFactor, this.scaleFactor);
 
-        // ---- BEGIN Primitive drawing section
+        // ---- DRAW Quad
+        if (this.displayQuad) {
+            this.pushMatrix();
+            this.quadMaterial.apply();
+            this.quad.display();
+            this.popMatrix();
+        }
 
-        this.quadMaterial.apply();
+        // ---- DRAW Tangram
+        if (this.displayTangram) {
+            this.pushMatrix();
+            this.translate(3, 0.1, 0); // Ligeira subida para não haver z-fighting com o chão
+            this.tangram.display();
+            this.popMatrix();
+        }
 
-        // Default texture filtering in WebCGF is LINEAR. 
-        // Uncomment next line for NEAREST when magnifying, or 
-        // add a checkbox in the GUI to alternate in real time
-        
-        // this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_MAG_FILTER, this.gl.NEAREST);
-
-    //if (this.quad)
-        this.quad.display();
-        
-
-        // ---- END Primitive drawing section
+        // ---- DRAW Minecraft Cube
+        if (this.displayCube) {
+            this.pushMatrix();
+            this.translate(-3, 0.5, 0); 
+            
+            // O enunciado pede filtragem NEAREST para texturas pequenas
+            // Importante: isto afeta a textura que estiver atualmente "binded"
+            this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_MAG_FILTER, this.gl.NEAREST);
+            
+            this.mineCube.display();
+            
+            // Repor para LINEAR para não afetar outros objetos que venham depois
+            this.gl.texParameteri(this.gl.TEXTURE_2D, this.gl.TEXTURE_MAG_FILTER, this.gl.LINEAR);
+            
+            this.popMatrix();
+        }
     }
 }

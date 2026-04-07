@@ -2,7 +2,7 @@
 
 ## Group T08G01
 
-## TP 3 Notes
+## TP 4 Notes
 
 ### EXPERIENCES 
 1) For this first experience we started by deviding our board so that we have two lines in the image. For this we changed the coordinates of the bottom left to (0,2) and for the bottom right we changed it to (1,2). 

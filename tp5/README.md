@@ -53,15 +53,15 @@ Em zonas uniformes (sem variação de cor), a soma dos vizinhos aproxima-se de 8
 #### 1. Shaders no Teapot
 
 1) Color change according to the scene shader
-![Yellow and Blue Shader on Teapot Position 1](screenshots/Screenshot%202026-04-18%20132607.png)
+![Yellow and Blue Shader on Teapot Position 1](screenshots/cg-t08g01-tp5-1.png)
 
-2) Animation shader to create a back-and-forth translation effect on the XX axis
-![Animation Video](screenshots/ezgif-7f3690bde525b344.gif)
+1) Animation shader to create a back-and-forth translation effect on the XX axis
+![Animation Video](screenshots/cg-t08g01-tp5-2.gif)
 
 1) Grayscale
-![Grayscale Shader](screenshots/Screenshot%202026-04-18%20134716.png)
+![Grayscale Shader](screenshots/cg-t08g01-tp5-3.png)
 
 
 #### 2. Water
-![Animation Water Video](screenshots/ezgif-73f46bc41673bac5.gif)
+![Animation Water Video](screenshots/cg-t08g01-tp5-4.gif)
 

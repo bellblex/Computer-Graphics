@@ -21,6 +21,9 @@ void main() {
 	if (texture2D(uSampler2, vec2(0.0,0.1)+vTextureCoord).b > 0.5)
 		offset=aVertexNormal*normScale*0.1*sin(timeFactor);
 
-	gl_Position = uPMatrix * uMVMatrix * vec4(aVertexPosition+offset, 1.0);
+	// translation added here to make the animation move the vertices back and forth along the x-axis
+	vec3 translation = vec3(normScale * sin(timeFactor), 0.0, 0.0);
+
+	gl_Position = uPMatrix * uMVMatrix * vec4(aVertexPosition+translation+offset, 1.0);
 }
 

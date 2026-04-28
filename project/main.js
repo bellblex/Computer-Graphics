@@ -1,11 +1,11 @@
 import {CGFapplication} from '../lib/CGF.js';
-import { ShaderScene } from './ShaderScene.js';
+import { MyScene } from './MyScene.js';
 import { MyInterface } from './MyInterface.js';
 
 function main()
 {
     var app = new CGFapplication(document.body);
-    var myScene = new ShaderScene();
+    var myScene = new MyScene();
     var myInterface = new MyInterface();
 
     app.init();

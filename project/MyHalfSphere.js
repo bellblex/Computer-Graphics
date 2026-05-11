@@ -1,12 +1,13 @@
 import { CGFobject } from '../lib/CGF.js';
 
 export class MyHalfSphere extends CGFobject {
-    constructor(scene, radius = 50, slices = 32, stacks = 16) {
+    constructor(scene, radius = 50, slices = 32, stacks = 16, groundOverlap = 0) {
         super(scene);
 
         this.radius = radius;
         this.slices = slices;
         this.stacks = stacks;
+        this.groundOverlap = groundOverlap;
 
         this.initBuffers();
     }
@@ -17,8 +18,11 @@ export class MyHalfSphere extends CGFobject {
         this.normals = [];
         this.texCoords = [];
 
+        const extraDepth = Math.max(0, Math.min(this.radius * 0.95, this.groundOverlap));
+        const maxPhi = Math.acos(-extraDepth / this.radius);
+
         for (let stack = 0; stack <= this.stacks; stack++) {
-            const phi = (stack / this.stacks) * Math.PI / 2;
+            const phi = (stack / this.stacks) * maxPhi;
 
             const y = this.radius * Math.cos(phi);
             const ringRadius = this.radius * Math.sin(phi);

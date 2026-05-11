@@ -82,8 +82,7 @@ export class MyScene extends CGFscene {
 
     initObjects() {
         this.sun = new MySun(this, this.sunSize, 48, 64);
-        this.sky = new MyHalfSphere(this, this.panoramaSize, 100, 100);
-        this.cloudLayer = new MyHalfSphere(this, this.panoramaSize - 1, 100, 100);
+        this.updateDomes();
         this.ground = new MyPlane(this, this.panoramaSize * 2, 160, GROUND_HEIGHT_MAP_PATH, this.terrainHeightScale);
     }
 
@@ -196,7 +195,9 @@ export class MyScene extends CGFscene {
 
     updateSunPosition() {
         const radius = Math.max(1, this.panoramaSize - this.sunSize - 2);
-        const maxAngle = 90 - Math.asin(this.sunSize / radius) / DEG_TO_RAD;
+        const minSunY = this.getMaxTerrainHeight() + this.sunSize + 2;
+        const minCos = clamp(minSunY / radius, 0, 1);
+        const maxAngle = Math.acos(minCos) / DEG_TO_RAD;
         const angle = clamp(this.sunAngle, -maxAngle, maxAngle) * DEG_TO_RAD;
 
         this.sunPosition = vec3.fromValues(
@@ -214,12 +215,17 @@ export class MyScene extends CGFscene {
         }
 
         const sunLight = this.lights[0];
+        const lightRayDirection = vec3.fromValues(
+            -this.sunPosition[0],
+            -this.sunPosition[1],
+            -this.sunPosition[2]
+        );
 
         if (this.lightMode === 'Directional') {
             sunLight.setPosition(
-                -this.sunPosition[0],
-                -this.sunPosition[1],
-                -this.sunPosition[2],
+                lightRayDirection[0],
+                lightRayDirection[1],
+                lightRayDirection[2],
                 0
             );
             sunLight.setAmbient(0.42, 0.38, 0.28, 1);
@@ -237,9 +243,9 @@ export class MyScene extends CGFscene {
         sunLight.setDiffuse(1.15, 1.05, 0.78, 1);
         sunLight.setSpecular(0.62, 0.54, 0.38, 1);
         sunLight.setSpotDirection(
-            -this.sunPosition[0],
-            -this.sunPosition[1],
-            -this.sunPosition[2]
+            lightRayDirection[0],
+            lightRayDirection[1],
+            lightRayDirection[2]
         );
         sunLight.setSpotCutOff(180);
         sunLight.setSpotExponent(0);
@@ -250,8 +256,7 @@ export class MyScene extends CGFscene {
     updatePanoramaSize() {
         this.panoramaSize = Math.max(100, this.panoramaSize);
 
-        this.sky = new MyHalfSphere(this, this.panoramaSize, 100, 100);
-        this.cloudLayer = new MyHalfSphere(this, this.panoramaSize - 1, 100, 100);
+        this.updateDomes();
         this.ground = new MyPlane(this, this.panoramaSize * 2, 160, GROUND_HEIGHT_MAP_PATH, this.terrainHeightScale);
 
         this.setCameraView(this.cameraView);
@@ -264,12 +269,30 @@ export class MyScene extends CGFscene {
         if (this.ground) {
             this.ground.setHeightScale(this.terrainHeightScale);
         }
+
+        this.updateDomes();
+        this.updateSunPosition();
     }
 
     updateSunSize() {
         this.sunSize = Math.max(1, this.sunSize);
         this.sun = new MySun(this, this.sunSize, 48, 64);
         this.updateSunPosition();
+    }
+
+    getDomeGroundOverlap() {
+        return Math.max(2, this.terrainHeightScale * 0.6);
+    }
+
+    getMaxTerrainHeight() {
+        return this.terrainHeightScale * 0.5;
+    }
+
+    updateDomes() {
+        const overlap = this.getDomeGroundOverlap();
+
+        this.sky = new MyHalfSphere(this, this.panoramaSize, 100, 100, overlap);
+        this.cloudLayer = new MyHalfSphere(this, this.panoramaSize - 1, 100, 100, overlap);
     }
 
     display() {

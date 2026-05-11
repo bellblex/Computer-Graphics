@@ -8,13 +8,33 @@ export class MyScene extends CGFscene {
     constructor() {
         super();
     }
+
+    updateSunPosition() {
+        const radius = Math.max(
+            1,
+            this.panoramaSize - this.sunSize - 2
+        );
+        const maxAngle = 90 - Math.asin(this.sunSize / radius) * 180 / Math.PI;
+        const clampedAngle = Math.max(-maxAngle, Math.min(maxAngle, this.sunAngle));
+        const angle = clampedAngle * Math.PI / 180;
+
+        this.sunPosition = vec3.fromValues(
+            radius * Math.sin(angle),
+            radius * Math.cos(angle),
+            0
+        );
+
+        this.updateSunLight();
+    }
+
     updateSunLight() {
         if (this.lightMode === "Directional") {
-            // Directional light
+            // WebCGF's directional light vector points from the source
+            // towards the scene, so it is the inverse of the sun position.
             this.lights[0].setPosition(
-                this.sunPosition[0],
-                this.sunPosition[1],
-                this.sunPosition[2],
+                -this.sunPosition[0],
+                -this.sunPosition[1],
+                -this.sunPosition[2],
                 0.0
             );
 
@@ -26,7 +46,8 @@ export class MyScene extends CGFscene {
             this.lights[0].setSpotExponent(0);
         }
         else if (this.lightMode === "Spotlight") {
-            // Spotlight from sun position to scene origin
+            // Positional light at the visible sun. With the current scene,
+            // this makes the sun translation visible on the ground plane.
             this.lights[0].setPosition(
                 this.sunPosition[0],
                 this.sunPosition[1],
@@ -44,8 +65,8 @@ export class MyScene extends CGFscene {
                 -this.sunPosition[2]
             );
 
-            this.lights[0].setSpotCutOff(35);
-            this.lights[0].setSpotExponent(8);
+            this.lights[0].setSpotCutOff(180);
+            this.lights[0].setSpotExponent(0);
         }
 
         this.lights[0].enable();
@@ -60,7 +81,7 @@ export class MyScene extends CGFscene {
         this.cloudLayer = new MyHalfSphere(this, size - 1, 100, 100);
         this.ground = new MyPlane(this, size * 2);
 
-        this.sunPosition = vec3.fromValues(0, size - 10, 0);
+        this.updateSunPosition();
     }
 
     updateSunSize() {
@@ -68,12 +89,15 @@ export class MyScene extends CGFscene {
         this.sunSize = size;
 
         this.sun = new MySun(this, size, 48, 64);
+        this.updateSunPosition();
     }
 
     init(application) {
         super.init(application);
         this.panoramaSize = 100;
         this.sunSize = 10;
+        this.sunAngle = 0;
+        this.lightMode = "Directional";
 
         this.camera = new CGFcamera(
             Math.PI / 4,
@@ -83,8 +107,8 @@ export class MyScene extends CGFscene {
             vec3.fromValues(0, 0, 0)
         );
 
-        this.sunPosition = vec3.fromValues(0, this.panoramaSize - 10, 0); // place on top of the image's sun
-        this.lightMode = "Directional";
+        this.sunPosition = vec3.create();
+        this.updateSunPosition();
 
         // Lighting - directional light simulating the sun
         this.setGlobalAmbientLight(0.1, 0.1, 0.1, 1.0);

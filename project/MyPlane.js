@@ -148,10 +148,52 @@ export class MyPlane extends CGFobject {
         }
         else {
             this.initRectangularBuffers();
+            this.topIndexCount = this.indices.length;
         }
 
         this.primitiveType = this.scene.gl.TRIANGLES;
         this.initGLBuffers();
+        this.initPartMeshes();
+    }
+
+    initPartMeshes() {
+        const topIndices = this.indices.slice(0, this.topIndexCount);
+        const bottomIndices = this.indices.slice(this.topIndexCount);
+
+        this.topMesh = new MyMeshPart(
+            this.scene,
+            this.vertices,
+            this.normals,
+            this.texCoords,
+            topIndices,
+            this.primitiveType
+        );
+
+        this.bottomMesh = bottomIndices.length > 0
+            ? new MyMeshPart(
+                this.scene,
+                this.vertices,
+                this.normals,
+                this.texCoords,
+                bottomIndices,
+                this.primitiveType
+            )
+            : null;
+    }
+
+    displayTop() {
+        this.topMesh.display();
+    }
+
+    displayBottom() {
+        if (this.bottomMesh) {
+            this.bottomMesh.display();
+        }
+    }
+
+    display() {
+        this.displayTop();
+        this.displayBottom();
     }
 
     initRectangularBuffers() {
@@ -247,6 +289,7 @@ export class MyPlane extends CGFobject {
             }
         }
 
+        this.topIndexCount = this.indices.length;
         this.initCircularBottom(radius);
     }
 
@@ -291,5 +334,19 @@ export class MyPlane extends CGFobject {
             this.indices.push(topA, topB, bottomA);
             this.indices.push(topB, bottomB, bottomA);
         }
+    }
+}
+
+class MyMeshPart extends CGFobject {
+    constructor(scene, vertices, normals, texCoords, indices, primitiveType) {
+        super(scene);
+
+        this.vertices = vertices.slice();
+        this.normals = normals.slice();
+        this.texCoords = texCoords.slice();
+        this.indices = indices.slice();
+        this.primitiveType = primitiveType;
+
+        this.initGLBuffers();
     }
 }

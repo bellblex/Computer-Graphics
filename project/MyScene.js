@@ -6,6 +6,7 @@ import { MyPlane } from './MyPlane.js';
 const DEG_TO_RAD = Math.PI / 180;
 const GROUND_TEXTURE_PATH = 'textures/terrain_color.png';
 const GROUND_HEIGHT_MAP_PATH = 'textures/terrain_height.png';
+const GROUND_BOTTOM_TEXTURE_PATH = 'textures/ground_bottom.svg';
 
 function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
@@ -123,6 +124,15 @@ export class MyScene extends CGFscene {
         this.groundMaterial.setShininess(8);
         this.groundMaterial.setTexture(new CGFtexture(this, GROUND_TEXTURE_PATH));
         this.groundMaterial.setTextureWrap('REPEAT', 'REPEAT');
+
+        this.groundBottomMaterial = new CGFappearance(this);
+        this.groundBottomMaterial.setAmbient(0.34, 0.26, 0.18, 1);
+        this.groundBottomMaterial.setDiffuse(0.44, 0.33, 0.22, 1);
+        this.groundBottomMaterial.setSpecular(0.04, 0.035, 0.03, 1);
+        this.groundBottomMaterial.setEmission(0.04, 0.03, 0.02, 1);
+        this.groundBottomMaterial.setShininess(6);
+        this.groundBottomMaterial.setTexture(new CGFtexture(this, GROUND_BOTTOM_TEXTURE_PATH));
+        this.groundBottomMaterial.setTextureWrap('REPEAT', 'REPEAT');
     }
 
     initShaders() {
@@ -405,7 +415,9 @@ export class MyScene extends CGFscene {
         const wasBlending = this.gl.isEnabled(this.gl.BLEND);
         this.gl.disable(this.gl.BLEND);
         this.groundMaterial.apply();
-        this.ground.display();
+        this.ground.displayTop();
+        this.groundBottomMaterial.apply();
+        this.ground.displayBottom();
         if (wasBlending) {
             this.gl.enable(this.gl.BLEND);
         }

@@ -26,7 +26,6 @@ float noise(vec2 p) {
   );
 }
 
-// Fractional Brownian Motion
 float fbm(vec2 p) {
   float v = 0.0;
   float a = 0.5;

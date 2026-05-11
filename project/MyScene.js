@@ -90,14 +90,7 @@ export class MyScene extends CGFscene {
         this.setGlobalAmbientLight(0.1, 0.1, 0.1, 1.0);
         this.updateSunLight();
 
-        //this.lights[0].setPosition(5.0, 8.0, 3.0, 0.0); 
-        //this.lights[0].setDiffuse (1.0, 0.95, 0.70, 1.0);
-        //this.lights[0].setSpecular(1.0, 0.95, 0.70, 1.0);
-        //this.lights[0].setAmbient (0.05, 0.05, 0.05, 1.0);
-        //this.lights[0].enable();
-        //this.lights[0].update();
-
-        // Eixos
+        // Axis
         this.axis = new CGFaxis(this);
         this.displayAxis = false;
 
@@ -120,49 +113,50 @@ export class MyScene extends CGFscene {
         this.cloudLayer = new MyHalfSphere(this, this.panoramaSize - 1, 100, 100);
         this.ground = new MyPlane(this, this.panoramaSize * 2);
 
-         // Scene Materials + Textures
-        // Sky 
-            this.skyMaterial = new CGFappearance(this);
-            this.skyMaterial.setAmbient(1, 1, 1, 1);
-            this.skyMaterial.setDiffuse(1, 1, 1, 1);
-            this.skyMaterial.setSpecular(0, 0, 0, 1);
-            this.skyMaterial.setEmission(1, 1, 1, 1);
-            this.skyMaterial.setShininess(1);
+        // Scene materials and textures
+        // Sky
+        this.skyMaterial = new CGFappearance(this);
+        this.skyMaterial.setAmbient(1, 1, 1, 1);
+        this.skyMaterial.setDiffuse(1, 1, 1, 1);
+        this.skyMaterial.setSpecular(0, 0, 0, 1);
+        this.skyMaterial.setEmission(1, 1, 1, 1);
+        this.skyMaterial.setShininess(1);
 
-            this.skyTexture = new CGFtexture(this, "textures/sky2.jpg");
-            this.skyMaterial.setTexture(this.skyTexture);
-            this.skyMaterial.setTextureWrap('REPEAT', 'CLAMP_TO_EDGE');
+        this.skyTexture = new CGFtexture(this, "textures/sky2.jpg");
+        this.skyMaterial.setTexture(this.skyTexture);
+        this.skyMaterial.setTextureWrap('REPEAT', 'CLAMP_TO_EDGE');
         
         // Cloud layer
-            this.cloudMaterial = new CGFappearance(this);
-            this.cloudMaterial.setAmbient(1, 1, 1, 1);
-            this.cloudMaterial.setDiffuse(1, 1, 1, 1);
-            this.cloudMaterial.setSpecular(0, 0, 0, 1);
-            this.cloudMaterial.setEmission(0, 0, 0, 1);
-            this.cloudMaterial.setShininess(1);
+        this.cloudMaterial = new CGFappearance(this);
+        this.cloudMaterial.setAmbient(1, 1, 1, 1);
+        this.cloudMaterial.setDiffuse(1, 1, 1, 1);
+        this.cloudMaterial.setSpecular(0, 0, 0, 1);
+        this.cloudMaterial.setEmission(0, 0, 0, 1);
+        this.cloudMaterial.setShininess(1);
 
-            this.cloudTexture = new CGFtexture(this, "textures/clouds.png");
-            this.cloudMaterial.setTexture(this.cloudTexture);
-            this.cloudMaterial.setTextureWrap('REPEAT', 'CLAMP_TO_EDGE');
+        this.cloudTexture = new CGFtexture(this, "textures/clouds.png");
+        this.cloudMaterial.setTexture(this.cloudTexture);
+        this.cloudMaterial.setTextureWrap('REPEAT', 'CLAMP_TO_EDGE');
 
         // Ground
-            this.groundMaterial = new CGFappearance(this);
-            this.groundMaterial.setAmbient(0.486, 0.659, 0.357, 1);
-            this.groundMaterial.setDiffuse(0.486, 0.659, 0.357, 1);
-            this.groundMaterial.setSpecular(0.05, 0.05, 0.05, 1);
-            this.groundMaterial.setEmission(0.02, 0.04, 0.02, 1);
-            this.groundMaterial.setShininess(5);
+        this.groundMaterial = new CGFappearance(this);
+        this.groundMaterial.setAmbient(0.486, 0.659, 0.357, 1);
+        this.groundMaterial.setDiffuse(0.486, 0.659, 0.357, 1);
+        this.groundMaterial.setSpecular(0.05, 0.05, 0.05, 1);
+        this.groundMaterial.setEmission(0.02, 0.04, 0.02, 1);
+        this.groundMaterial.setShininess(5);
                 
         // Shaders
-            this.cloudShader = new CGFshader(
-                this.gl,
-                "shaders/cloud_vert.glsl",
-                "shaders/cloud_frag.glsl"
-            );
+        this.cloudShader = new CGFshader(
+            this.gl,
+            "shaders/cloud_vert.glsl",
+            "shaders/cloud_frag.glsl"
+        );
 
-            this.cloudShader.setUniformsValues({
-                timeFactor: 0
-            });
+        this.cloudShader.setUniformsValues({
+            timeFactor: 0
+        });
+
     }
 
     updateLights() {
@@ -181,11 +175,11 @@ export class MyScene extends CGFscene {
         if (this.displayAxis) {
             this.axis.display();
         }
-         this.updateSunLight();
+        this.updateSunLight();
 
         this.pushMatrix();
-            this.skyMaterial.apply();
-            this.sky.display();
+        this.skyMaterial.apply();
+        this.sky.display();
         this.popMatrix();
 
         this.pushMatrix();

@@ -93,7 +93,7 @@ export class MyScene extends CGFscene {
     initObjects() {
         this.sun = new MySun(this, this.sunSize, 48, 64);
         this.updateDomes();
-        this.ground = new MyPlane(this, this.panoramaSize * 2, 160, GROUND_HEIGHT_MAP_PATH, this.terrainHeightScale);
+        this.ground = new MyPlane(this, this.panoramaSize * 2, 160, GROUND_HEIGHT_MAP_PATH, this.terrainHeightScale, this.panoramaSize);
     }
 
     initMaterials() {
@@ -317,10 +317,11 @@ export class MyScene extends CGFscene {
     updateGroundSize() {
         if (this.ground) {
             this.ground.setSize(this.panoramaSize * 2);
+            this.ground.setCircularRadius(this.panoramaSize);
             return;
         }
 
-        this.ground = new MyPlane(this, this.panoramaSize * 2, 160, GROUND_HEIGHT_MAP_PATH, this.terrainHeightScale);
+        this.ground = new MyPlane(this, this.panoramaSize * 2, 160, GROUND_HEIGHT_MAP_PATH, this.terrainHeightScale, this.panoramaSize);
     }
 
     display() {
@@ -384,13 +385,11 @@ export class MyScene extends CGFscene {
 
         const wasCulling = this.gl.isEnabled(this.gl.CULL_FACE);
         this.gl.depthMask(false);
-        this.gl.disable(this.gl.DEPTH_TEST);
         this.gl.disable(this.gl.CULL_FACE);
         this.cloudLayer.display();
         if (wasCulling) {
             this.gl.enable(this.gl.CULL_FACE);
         }
-        this.gl.enable(this.gl.DEPTH_TEST);
         this.gl.depthMask(true);
 
         this.setActiveShader(this.defaultShader);
@@ -403,8 +402,13 @@ export class MyScene extends CGFscene {
         }
 
         this.pushMatrix();
+        const wasBlending = this.gl.isEnabled(this.gl.BLEND);
+        this.gl.disable(this.gl.BLEND);
         this.groundMaterial.apply();
         this.ground.display();
+        if (wasBlending) {
+            this.gl.enable(this.gl.BLEND);
+        }
         this.popMatrix();
     }
 

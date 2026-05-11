@@ -64,6 +64,10 @@ export class MyInterface extends CGFinterface {
             .name('Panorama size')
             .onChange(() => this.scene.updatePanoramaSize());
 
+        folder.add(this.scene, 'terrainHeightScale', 0, 25)
+            .name('Terrain height')
+            .onChange(() => this.scene.updateTerrainHeight());
+
         folder.add(this.scene, 'displayGround')
             .name('Ground');
 

@@ -70,9 +70,9 @@ export class MySun extends CGFobject {
   }
 
   // Appearance
-    initAppearance() {
+  initAppearance() {
     this.appearance = new CGFappearance(this.scene);
-    this.appearance.setEmission(1.0, 0.8, 0.2, 1.0);
+    this.appearance.setEmission(1.0, 0.95, 0.75, 1.0);
     this.appearance.setAmbient (0.0, 0.0, 0.0, 1.0);
     this.appearance.setDiffuse (0.0, 0.0, 0.0, 1.0);
     this.appearance.setSpecular(0.0, 0.0, 0.0, 1.0);

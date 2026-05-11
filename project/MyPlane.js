@@ -134,7 +134,7 @@ export class MyPlane extends CGFobject {
     }
 
     getBottomY() {
-        return -Math.max(2, this.heightScale * 0.6);
+        return -this.heightScale * 0.6;
     }
 
     initBuffers() {

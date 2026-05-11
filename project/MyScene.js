@@ -306,7 +306,7 @@ export class MyScene extends CGFscene {
     }
 
     getDomeGroundOverlap() {
-        return Math.max(2, this.terrainHeightScale * 0.6);
+        return this.terrainHeightScale * 0.6;
     }
 
     getMaxTerrainHeight() {

@@ -98,8 +98,8 @@ float cloudDensityAt(vec3 p) {
 
 void main() {
     vec2 textureUV = vTextureCoord;
-    textureUV.x += timeFactor * 0.015;
-    textureUV.y += sin(textureUV.x * 12.0 + timeFactor * 0.8) * 0.01;
+    textureUV.x += timeFactor * 0.004;
+    textureUV.y += sin(textureUV.x * 12.0 + timeFactor * 0.25) * 0.01;
 
     vec4 textureCloud = texture2D(uSampler, textureUV);
     textureCloud.rgb *= vec3(0.96, 0.98, 1.0);

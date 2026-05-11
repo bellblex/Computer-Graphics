@@ -38,14 +38,14 @@ export class MyScene extends CGFscene {
         this.displayGround = true;
 
         this.panoramaSize = 100;
-        this.terrainHeightScale = 5;
+        this.terrainHeightScale = 25;
         this.sunSize = 10;
-        this.sunAngle = 0;
+        this.sunAngle = 25;
         this.sunPosition = vec3.create();
         this.lightMode = 'Directional';
         this.displayTexturedClouds = true;
         this.displayCloudFog = true;
-        this.cloudTextureOpacity = 0.34;
+        this.cloudTextureOpacity = 0.1;
         this.cloudDensity = 1.59;
         this.cloudCoverage = 0.94;
         this.cloudHeightRatio = 0;

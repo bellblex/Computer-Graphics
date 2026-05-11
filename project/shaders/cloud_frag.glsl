@@ -23,11 +23,9 @@ void main() {
         discard;
     }
 
-    // escurecer ligeiramente as nuvens
-    color.rgb *= vec3(0.78, 0.80, 0.83);
+    color.rgb *= vec3(0.96, 0.98, 1.0);
 
-    // reduzir um pouco a intensidade/opacidade
-    color.a *= 0.45;
+    color.a *= 0.34;
 
     gl_FragColor = color;
 }

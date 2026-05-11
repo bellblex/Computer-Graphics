@@ -40,37 +40,26 @@ float fbm(vec2 p) {
 }
 
 void main() {
-  // Animated plasma surface
   vec2 uv = vUV + vec2(uTime * 0.04, uTime * 0.025);
 
-  float plasma = fbm(uv * 4.0);
-  float grain = fbm(vUV * 18.0 + vec2(uTime * 0.01));
+  float plasma = fbm(uv * 3.0);
+  float grain = fbm(vUV * 12.0 + vec2(uTime * 0.01));
 
-  // Rim / limb darkening
-  // vNormal is in view space; camera direction is (0,0,1) in view space
   float rim = 1.0 - max(dot(vNormal, vec3(0.0, 0.0, 1.0)), 0.0);
-  rim = pow(rim, 2.5);
+  rim = pow(rim, 2.1);
 
-  // White / warm-white sun with subtle visible plasma
-  vec3 core = vec3(1.00, 1.00, 0.97); // almost white
-  vec3 mid  = vec3(1.00, 0.93, 0.62); // soft warm yellow
-  vec3 edge = vec3(1.00, 0.78, 0.38); // light golden edge
+  vec3 core = vec3(1.0, 1.0, 0.98);
+  vec3 mid  = vec3(1.0, 0.96, 0.76);
+  vec3 edge = vec3(1.0, 0.82, 0.48);
 
-  // Plasma contrast
-  float plasmaContrast = smoothstep(0.25, 0.85, plasma);
+  float plasmaContrast = smoothstep(0.30, 0.90, plasma);
 
-  vec3 col = mix(core, mid, plasmaContrast * 0.65);
-  col = mix(col, edge, rim * 0.35);
+  vec3 col = mix(core, mid, plasmaContrast * 0.28);
+  col = mix(col, edge, rim * 0.22);
 
-  // Subtle surface grain/convection
-  col += vec3(0.10, 0.08, 0.03) * (grain - 0.5);
+  col += vec3(0.04, 0.03, 0.01) * (grain - 0.5);
 
-  // Sunspot
-  float spot = smoothstep(0.08, 0.0, length(vUV - vec2(0.3, 0.6)));
-  col *= (1.0 - spot * 0.40);
-
-  // Softer limb darkening
-  col *= mix(0.72, 1.05, pow(1.0 - rim, 0.5));
+  col *= mix(0.84, 1.08, pow(1.0 - rim, 0.45));
 
   gl_FragColor = vec4(col, 1.0);
 }

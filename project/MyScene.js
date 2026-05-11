@@ -58,14 +58,14 @@ export class MyScene extends CGFscene {
     }
 
     initLights() {
-        this.setGlobalAmbientLight(0.1, 0.1, 0.1, 1.0);
+        this.setGlobalAmbientLight(0.18, 0.17, 0.14, 1.0);
         this.updateSunLight();
     }
 
     initGlState() {
         this.enableTextures(true);
 
-        this.gl.clearColor(0.0, 0.0, 0.05, 1.0);
+        this.gl.clearColor(0.02, 0.03, 0.06, 1.0);
         this.gl.clearDepth(1.0);
 
         this.gl.enable(this.gl.DEPTH_TEST);
@@ -104,10 +104,10 @@ export class MyScene extends CGFscene {
         this.cloudMaterial.setTextureWrap('REPEAT', 'CLAMP_TO_EDGE');
 
         this.groundMaterial = new CGFappearance(this);
-        this.groundMaterial.setAmbient(0.486, 0.659, 0.357, 1);
-        this.groundMaterial.setDiffuse(0.486, 0.659, 0.357, 1);
-        this.groundMaterial.setSpecular(0.05, 0.05, 0.05, 1);
-        this.groundMaterial.setEmission(0.02, 0.04, 0.02, 1);
+        this.groundMaterial.setAmbient(0.56, 0.73, 0.42, 1);
+        this.groundMaterial.setDiffuse(0.58, 0.76, 0.42, 1);
+        this.groundMaterial.setSpecular(0.03, 0.04, 0.03, 1);
+        this.groundMaterial.setEmission(0.04, 0.07, 0.035, 1);
         this.groundMaterial.setShininess(5);
     }
 
@@ -217,7 +217,7 @@ export class MyScene extends CGFscene {
                 -this.sunPosition[2],
                 0
             );
-            sunLight.setAmbient(0.25, 0.22, 0.18, 1);
+            sunLight.setAmbient(0.30, 0.27, 0.20, 1);
         }
         else {
             sunLight.setPosition(
@@ -226,11 +226,11 @@ export class MyScene extends CGFscene {
                 this.sunPosition[2],
                 1
             );
-            sunLight.setAmbient(0.08, 0.07, 0.05, 1);
+            sunLight.setAmbient(0.12, 0.10, 0.07, 1);
         }
 
-        sunLight.setDiffuse(1.0, 0.95, 0.75, 1);
-        sunLight.setSpecular(1.0, 0.95, 0.75, 1);
+        sunLight.setDiffuse(1.0, 0.92, 0.68, 1);
+        sunLight.setSpecular(0.55, 0.48, 0.34, 1);
         sunLight.setSpotDirection(
             -this.sunPosition[0],
             -this.sunPosition[1],

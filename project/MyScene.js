@@ -4,6 +4,8 @@ import { MyHalfSphere } from './MyHalfSphere.js';
 import { MyPlane } from './MyPlane.js';
 
 const DEG_TO_RAD = Math.PI / 180;
+const GROUND_TEXTURE_PATH = 'textures/terrain_color.png';
+const GROUND_HEIGHT_MAP_PATH = 'textures/terrain_height.png';
 
 function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
@@ -36,6 +38,7 @@ export class MyScene extends CGFscene {
         this.displayGround = true;
 
         this.panoramaSize = 100;
+        this.terrainHeightScale = 5;
         this.sunSize = 10;
         this.sunAngle = 0;
         this.sunPosition = vec3.create();
@@ -81,7 +84,7 @@ export class MyScene extends CGFscene {
         this.sun = new MySun(this, this.sunSize, 48, 64);
         this.sky = new MyHalfSphere(this, this.panoramaSize, 100, 100);
         this.cloudLayer = new MyHalfSphere(this, this.panoramaSize - 1, 100, 100);
-        this.ground = new MyPlane(this, this.panoramaSize * 2);
+        this.ground = new MyPlane(this, this.panoramaSize * 2, 160, GROUND_HEIGHT_MAP_PATH, this.terrainHeightScale);
     }
 
     initMaterials() {
@@ -109,6 +112,8 @@ export class MyScene extends CGFscene {
         this.groundMaterial.setSpecular(0.03, 0.04, 0.03, 1);
         this.groundMaterial.setEmission(0.04, 0.07, 0.035, 1);
         this.groundMaterial.setShininess(5);
+        this.groundMaterial.setTexture(new CGFtexture(this, GROUND_TEXTURE_PATH));
+        this.groundMaterial.setTextureWrap('REPEAT', 'REPEAT');
     }
 
     initShaders() {
@@ -247,10 +252,18 @@ export class MyScene extends CGFscene {
 
         this.sky = new MyHalfSphere(this, this.panoramaSize, 100, 100);
         this.cloudLayer = new MyHalfSphere(this, this.panoramaSize - 1, 100, 100);
-        this.ground = new MyPlane(this, this.panoramaSize * 2);
+        this.ground = new MyPlane(this, this.panoramaSize * 2, 160, GROUND_HEIGHT_MAP_PATH, this.terrainHeightScale);
 
         this.setCameraView(this.cameraView);
         this.updateSunPosition();
+    }
+
+    updateTerrainHeight() {
+        this.terrainHeightScale = Math.max(0, this.terrainHeightScale);
+
+        if (this.ground) {
+            this.ground.setHeightScale(this.terrainHeightScale);
+        }
     }
 
     updateSunSize() {

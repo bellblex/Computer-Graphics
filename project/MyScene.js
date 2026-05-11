@@ -1,5 +1,7 @@
-import { CGFscene, CGFcamera, CGFaxis, CGFappearance } from '../lib/CGF.js';
+import { CGFscene, CGFcamera, CGFaxis, CGFappearance, CGFtexture, CGFshader } from '../lib/CGF.js';
 import { MySun } from './MySun.js';
+import { MyHalfSphere } from './MyHalfSphere.js';
+import { MyPlane } from './MyPlane.js';
 
 export class MyScene extends CGFscene {
 

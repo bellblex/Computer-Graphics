@@ -1,4 +1,4 @@
-import { CGFobject } from '../../lib/CGF.js';
+import { CGFobject } from '../lib/CGF.js';
 
 export class MyHalfSphere extends CGFobject {
     constructor(scene, radius = 50, slices = 32, stacks = 16) {

@@ -55,6 +55,11 @@ export class MyPlane extends CGFobject {
         this.initBuffers();
     }
 
+    setSize(size) {
+        this.size = size;
+        this.initBuffers();
+    }
+
     getPixelBrightness(data, index) {
         const r = data[index] / 255;
         const g = data[index + 1] / 255;

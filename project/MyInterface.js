@@ -71,6 +71,15 @@ export class MyInterface extends CGFinterface {
         folder.add(this.scene, 'displayGround')
             .name('Ground');
 
+        folder.add(this.scene, 'displayTexturedClouds')
+            .name('Textured clouds');
+
+        folder.add(this.scene, 'cloudTextureOpacity', 0, 1)
+            .name('Texture opacity');
+
+        folder.add(this.scene, 'displayCloudFog')
+            .name('Fog clouds');
+
         folder.add(this.scene, 'displayAxis')
             .name('Axis');
     }

@@ -43,6 +43,16 @@ export class MyScene extends CGFscene {
         this.sunAngle = 0;
         this.sunPosition = vec3.create();
         this.lightMode = 'Directional';
+        this.displayTexturedClouds = true;
+        this.displayCloudFog = true;
+        this.cloudTextureOpacity = 0.34;
+        this.cloudDensity = 1.59;
+        this.cloudCoverage = 0.94;
+        this.cloudHeightRatio = 0;
+        this.cloudThicknessRatio = 1;
+        this.cloudEdgeSoftness = 1.5;
+        this.cloudSeparation = 1;
+        this.cloudIntensityVariation = 1.5;
 
         this.cameraView = 'Orbit';
         this.groundYaw = 0;
@@ -100,7 +110,7 @@ export class MyScene extends CGFscene {
         this.cloudMaterial.setAmbient(1, 1, 1, 1);
         this.cloudMaterial.setDiffuse(1, 1, 1, 1);
         this.cloudMaterial.setSpecular(0, 0, 0, 1);
-        this.cloudMaterial.setEmission(0, 0, 0, 1);
+        this.cloudMaterial.setEmission(1, 1, 1, 1);
         this.cloudMaterial.setShininess(1);
         this.cloudMaterial.setTexture(new CGFtexture(this, 'textures/clouds.png'));
         this.cloudMaterial.setTextureWrap('REPEAT', 'CLAMP_TO_EDGE');
@@ -121,7 +131,7 @@ export class MyScene extends CGFscene {
             'shaders/cloud_vert.glsl',
             'shaders/cloud_frag.glsl'
         );
-        this.cloudShader.setUniformsValues({ timeFactor: 0 });
+        this.updateCloudShaderUniforms(0);
     }
 
     getCameraFarPlane() {
@@ -301,7 +311,7 @@ export class MyScene extends CGFscene {
         const overlap = this.getDomeGroundOverlap();
 
         this.sky = new MyHalfSphere(this, this.panoramaSize, 100, 100, overlap);
-        this.cloudLayer = new MyHalfSphere(this, this.panoramaSize - 1, 100, 100, overlap);
+        this.cloudLayer = new MyHalfSphere(this, this.panoramaSize - 1, 120, 80, overlap);
     }
 
     updateGroundSize() {
@@ -327,9 +337,9 @@ export class MyScene extends CGFscene {
         }
 
         this.displaySky();
-        this.displayClouds();
         this.displayGroundPlane();
         this.displaySun();
+        this.displayCloudVolume();
     }
 
     displaySky() {
@@ -339,14 +349,50 @@ export class MyScene extends CGFscene {
         this.popMatrix();
     }
 
-    displayClouds() {
+    updateCloudShaderUniforms(timeFactor) {
+        const cameraPosition = this.camera && this.camera.position
+            ? this.camera.position
+            : [0, 0, 0];
+
+        this.cloudShader.setUniformsValues({
+            timeFactor,
+            uPanoramaSize: this.panoramaSize,
+            uTextureCloudsEnabled: this.displayTexturedClouds ? 1 : 0,
+            uTextureCloudOpacity: this.cloudTextureOpacity,
+            uFogEnabled: this.displayCloudFog ? 1 : 0,
+            uCloudDensity: this.cloudDensity,
+            uCloudCoverage: this.cloudCoverage,
+            uCloudHeight: this.panoramaSize * this.cloudHeightRatio,
+            uCloudThickness: this.panoramaSize * this.cloudThicknessRatio,
+            uCloudEdgeSoftness: this.cloudEdgeSoftness,
+            uCloudSeparation: this.cloudSeparation,
+            uCloudIntensityVariation: this.cloudIntensityVariation,
+            uCameraPosition: [cameraPosition[0], cameraPosition[1], cameraPosition[2]],
+            uSunPosition: [this.sunPosition[0], this.sunPosition[1], this.sunPosition[2]]
+        });
+    }
+
+    displayCloudVolume() {
+        if (!this.displayTexturedClouds && !this.displayCloudFog) {
+            return;
+        }
+
         this.pushMatrix();
         this.setActiveShader(this.cloudShader);
-        this.cloudShader.setUniformsValues({
-            timeFactor: performance.now() / 2000
-        });
+        this.updateCloudShaderUniforms(performance.now() / 1000);
         this.cloudMaterial.apply();
+
+        const wasCulling = this.gl.isEnabled(this.gl.CULL_FACE);
+        this.gl.depthMask(false);
+        this.gl.disable(this.gl.DEPTH_TEST);
+        this.gl.disable(this.gl.CULL_FACE);
         this.cloudLayer.display();
+        if (wasCulling) {
+            this.gl.enable(this.gl.CULL_FACE);
+        }
+        this.gl.enable(this.gl.DEPTH_TEST);
+        this.gl.depthMask(true);
+
         this.setActiveShader(this.defaultShader);
         this.popMatrix();
     }

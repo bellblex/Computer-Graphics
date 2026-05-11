@@ -61,7 +61,7 @@ export class MyScene extends CGFscene {
     }
 
     initLights() {
-        this.setGlobalAmbientLight(0.18, 0.17, 0.14, 1.0);
+        this.setGlobalAmbientLight(0.34, 0.34, 0.30, 1.0);
         this.updateSunLight();
     }
 
@@ -107,11 +107,11 @@ export class MyScene extends CGFscene {
         this.cloudMaterial.setTextureWrap('REPEAT', 'CLAMP_TO_EDGE');
 
         this.groundMaterial = new CGFappearance(this);
-        this.groundMaterial.setAmbient(0.56, 0.73, 0.42, 1);
-        this.groundMaterial.setDiffuse(0.58, 0.76, 0.42, 1);
-        this.groundMaterial.setSpecular(0.03, 0.04, 0.03, 1);
-        this.groundMaterial.setEmission(0.04, 0.07, 0.035, 1);
-        this.groundMaterial.setShininess(5);
+        this.groundMaterial.setAmbient(0.90, 0.95, 0.84, 1);
+        this.groundMaterial.setDiffuse(0.95, 1.00, 0.88, 1);
+        this.groundMaterial.setSpecular(0.08, 0.08, 0.06, 1);
+        this.groundMaterial.setEmission(0.10, 0.13, 0.08, 1);
+        this.groundMaterial.setShininess(8);
         this.groundMaterial.setTexture(new CGFtexture(this, GROUND_TEXTURE_PATH));
         this.groundMaterial.setTextureWrap('REPEAT', 'REPEAT');
     }
@@ -222,7 +222,7 @@ export class MyScene extends CGFscene {
                 -this.sunPosition[2],
                 0
             );
-            sunLight.setAmbient(0.30, 0.27, 0.20, 1);
+            sunLight.setAmbient(0.42, 0.38, 0.28, 1);
         }
         else {
             sunLight.setPosition(
@@ -231,11 +231,11 @@ export class MyScene extends CGFscene {
                 this.sunPosition[2],
                 1
             );
-            sunLight.setAmbient(0.12, 0.10, 0.07, 1);
+            sunLight.setAmbient(0.22, 0.20, 0.15, 1);
         }
 
-        sunLight.setDiffuse(1.0, 0.92, 0.68, 1);
-        sunLight.setSpecular(0.55, 0.48, 0.34, 1);
+        sunLight.setDiffuse(1.15, 1.05, 0.78, 1);
+        sunLight.setSpecular(0.62, 0.54, 0.38, 1);
         sunLight.setSpotDirection(
             -this.sunPosition[0],
             -this.sunPosition[1],

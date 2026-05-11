@@ -172,7 +172,7 @@ export class MyScene extends CGFscene {
         this.updateCameraClipping();
 
         const size = this.panoramaSize;
-        const eyeHeight = size * 0.018;
+        const eyeHeight = this.getGroundCameraHeight();
         const lookDistance = size * 0.6;
         const yaw = this.groundYaw * DEG_TO_RAD;
         const pitch = this.groundPitch * DEG_TO_RAD;
@@ -257,7 +257,7 @@ export class MyScene extends CGFscene {
         this.panoramaSize = Math.max(100, this.panoramaSize);
 
         this.updateDomes();
-        this.ground = new MyPlane(this, this.panoramaSize * 2, 160, GROUND_HEIGHT_MAP_PATH, this.terrainHeightScale);
+        this.updateGroundSize();
 
         this.setCameraView(this.cameraView);
         this.updateSunPosition();
@@ -271,6 +271,11 @@ export class MyScene extends CGFscene {
         }
 
         this.updateDomes();
+
+        if (this.cameraView === 'Ground') {
+            this.setGroundLook();
+        }
+
         this.updateSunPosition();
     }
 
@@ -288,11 +293,24 @@ export class MyScene extends CGFscene {
         return this.terrainHeightScale * 0.5;
     }
 
+    getGroundCameraHeight() {
+        return Math.max(this.panoramaSize * 0.018, this.getMaxTerrainHeight() + 1.5);
+    }
+
     updateDomes() {
         const overlap = this.getDomeGroundOverlap();
 
         this.sky = new MyHalfSphere(this, this.panoramaSize, 100, 100, overlap);
         this.cloudLayer = new MyHalfSphere(this, this.panoramaSize - 1, 100, 100, overlap);
+    }
+
+    updateGroundSize() {
+        if (this.ground) {
+            this.ground.setSize(this.panoramaSize * 2);
+            return;
+        }
+
+        this.ground = new MyPlane(this, this.panoramaSize * 2, 160, GROUND_HEIGHT_MAP_PATH, this.terrainHeightScale);
     }
 
     display() {

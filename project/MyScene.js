@@ -4,9 +4,15 @@ import { MyHalfSphere } from './MyHalfSphere.js';
 import { MyPlane } from './MyPlane.js';
 
 const DEG_TO_RAD = Math.PI / 180;
+
 const GROUND_TEXTURE_PATH = 'textures/terrain_color.png';
 const GROUND_HEIGHT_MAP_PATH = 'textures/terrain_height.png';
-const GROUND_BOTTOM_TEXTURE_PATH = 'textures/ground_bottom.svg';
+const SKY_TEXTURE_PATH = 'textures/sky2.jpg';
+const UNDERSIDE_TEXTURE_PATH = 'textures/ground_bottom.svg';
+const UNDERSIDE_HEIGHT_MAP_PATH = 'textures/Mountain%20Range%208k%20Height%20Map/Mountain%20Range%20Height%20Map%20PNG.png';
+
+const GROUND_DIVISIONS = 160;
+const CAMERA_TERRAIN_CLEARANCE = 2.5;
 
 function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
@@ -40,6 +46,7 @@ export class MyScene extends CGFscene {
 
         this.panoramaSize = 100;
         this.terrainHeightScale = 25;
+        this.bottomTerrainHeightScale = 45;
         this.sunSize = 10;
         this.sunAngle = 25;
         this.sunPosition = vec3.create();
@@ -79,7 +86,8 @@ export class MyScene extends CGFscene {
     initGlState() {
         this.enableTextures(true);
 
-        this.gl.clearColor(0.02, 0.03, 0.06, 1.0);
+        this.gl.clearColor(0.1, 0.1, 0.1, 1.0);
+        
         this.gl.clearDepth(1.0);
 
         this.gl.enable(this.gl.DEPTH_TEST);
@@ -94,7 +102,7 @@ export class MyScene extends CGFscene {
     initObjects() {
         this.sun = new MySun(this, this.sunSize, 48, 64);
         this.updateDomes();
-        this.ground = new MyPlane(this, this.panoramaSize * 2, 160, GROUND_HEIGHT_MAP_PATH, this.terrainHeightScale, this.panoramaSize);
+        this.ground = this.createGround();
     }
 
     initMaterials() {
@@ -104,7 +112,7 @@ export class MyScene extends CGFscene {
         this.skyMaterial.setSpecular(0, 0, 0, 1);
         this.skyMaterial.setEmission(1, 1, 1, 1);
         this.skyMaterial.setShininess(1);
-        this.skyMaterial.setTexture(new CGFtexture(this, 'textures/sky2.jpg'));
+        this.skyMaterial.setTexture(new CGFtexture(this, SKY_TEXTURE_PATH));
         this.skyMaterial.setTextureWrap('REPEAT', 'CLAMP_TO_EDGE');
 
         this.cloudMaterial = new CGFappearance(this);
@@ -126,13 +134,13 @@ export class MyScene extends CGFscene {
         this.groundMaterial.setTextureWrap('REPEAT', 'REPEAT');
 
         this.groundBottomMaterial = new CGFappearance(this);
-        this.groundBottomMaterial.setAmbient(0.34, 0.26, 0.18, 1);
-        this.groundBottomMaterial.setDiffuse(0.44, 0.33, 0.22, 1);
-        this.groundBottomMaterial.setSpecular(0.04, 0.035, 0.03, 1);
-        this.groundBottomMaterial.setEmission(0.04, 0.03, 0.02, 1);
-        this.groundBottomMaterial.setShininess(6);
-        this.groundBottomMaterial.setTexture(new CGFtexture(this, GROUND_BOTTOM_TEXTURE_PATH));
-        this.groundBottomMaterial.setTextureWrap('REPEAT', 'REPEAT');
+        this.groundBottomMaterial.setAmbient(0.42, 0.38, 0.32, 1);
+        this.groundBottomMaterial.setDiffuse(0.72, 0.66, 0.56, 1);
+        this.groundBottomMaterial.setSpecular(0.07, 0.065, 0.055, 1);
+        this.groundBottomMaterial.setEmission(0.06, 0.045, 0.03, 1);
+        this.groundBottomMaterial.setShininess(10);
+        this.groundBottomMaterial.setTexture(new CGFtexture(this, UNDERSIDE_TEXTURE_PATH));
+        this.groundBottomMaterial.setTextureWrap('CLAMP_TO_EDGE', 'CLAMP_TO_EDGE');
     }
 
     initShaders() {
@@ -142,6 +150,7 @@ export class MyScene extends CGFscene {
             'shaders/cloud_frag.glsl'
         );
         this.updateCloudShaderUniforms(0);
+
     }
 
     getCameraFarPlane() {
@@ -299,6 +308,14 @@ export class MyScene extends CGFscene {
         this.updateSunPosition();
     }
 
+    updateBottomTerrainHeight() {
+        this.bottomTerrainHeightScale = Math.max(0, this.bottomTerrainHeightScale);
+
+        if (this.ground) {
+            this.ground.setBottomHeightScale(this.bottomTerrainHeightScale);
+        }
+    }
+
     updateSunSize() {
         this.sunSize = Math.max(1, this.sunSize);
         this.sun = new MySun(this, this.sunSize, 48, 64);
@@ -331,7 +348,20 @@ export class MyScene extends CGFscene {
             return;
         }
 
-        this.ground = new MyPlane(this, this.panoramaSize * 2, 160, GROUND_HEIGHT_MAP_PATH, this.terrainHeightScale, this.panoramaSize);
+        this.ground = this.createGround();
+    }
+
+    createGround() {
+        return new MyPlane(
+            this,
+            this.panoramaSize * 2,
+            GROUND_DIVISIONS,
+            GROUND_HEIGHT_MAP_PATH,
+            this.terrainHeightScale,
+            this.panoramaSize,
+            UNDERSIDE_HEIGHT_MAP_PATH,
+            this.bottomTerrainHeightScale
+        );
     }
 
     display() {
@@ -340,6 +370,7 @@ export class MyScene extends CGFscene {
 
         this.updateProjectionMatrix();
         this.loadIdentity();
+        this.keepCameraOutsideTerrain();
         this.applyViewMatrix();
         this.updateSunLight();
 
@@ -358,6 +389,40 @@ export class MyScene extends CGFscene {
         this.skyMaterial.apply();
         this.sky.display();
         this.popMatrix();
+    }
+
+    keepCameraOutsideTerrain() {
+        if (!this.displayGround || !this.ground || !this.camera || !this.camera.position) {
+            return;
+        }
+
+        const position = this.camera.position;
+        const distanceFromCenter = Math.sqrt(position[0] * position[0] + position[2] * position[2]);
+
+        if (distanceFromCenter > this.panoramaSize) {
+            return;
+        }
+
+        const terrainY = this.ground.getHeightAtWorld(position[0], position[2]);
+        const minimumY = terrainY + CAMERA_TERRAIN_CLEARANCE;
+
+        if (position[1] >= minimumY) {
+            return;
+        }
+
+        const yOffset = minimumY - position[1];
+        const target = this.camera.target || vec3.fromValues(0, 0, 0);
+
+        this.camera.setPosition(vec3.fromValues(
+            position[0],
+            minimumY,
+            position[2]
+        ));
+        this.camera.setTarget(vec3.fromValues(
+            target[0],
+            target[1] + yOffset,
+            target[2]
+        ));
     }
 
     updateCloudShaderUniforms(timeFactor) {

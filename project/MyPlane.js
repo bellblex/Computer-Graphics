@@ -1,21 +1,36 @@
 import { CGFobject } from '../lib/CGF.js';
 
 export class MyPlane extends CGFobject {
-    constructor(scene, size = 100, divisions = 120, heightMapPath = null, heightScale = 4, circularRadius = null) {
+    constructor(
+        scene,
+        size = 100,
+        divisions = 120,
+        heightMapPath = null,
+        heightScale = 4,
+        circularRadius = null,
+        bottomHeightMapPath = null,
+        bottomHeightScale = 20
+    ) {
         super(scene);
         this.size = size;
         this.divisions = divisions;
         this.heightScale = heightScale;
         this.circularRadius = circularRadius;
         this.heightData = null;
+        this.bottomHeightData = null;
+        this.bottomHeightScale = bottomHeightScale;
         this.initBuffers();
 
         if (heightMapPath) {
-            this.loadHeightMap(heightMapPath);
+            this.loadHeightMap(heightMapPath, 'heightData');
+        }
+
+        if (bottomHeightMapPath) {
+            this.loadHeightMap(bottomHeightMapPath, 'bottomHeightData');
         }
     }
 
-    loadHeightMap(path) {
+    loadHeightMap(path, targetProperty) {
         const image = new Image();
         image.onload = () => {
             const canvas = document.createElement('canvas');
@@ -35,7 +50,7 @@ export class MyPlane extends CGFobject {
                 maxBrightness = Math.max(maxBrightness, brightness);
             }
 
-            this.heightData = {
+            this[targetProperty] = {
                 width: image.width,
                 height: image.height,
                 data,
@@ -53,6 +68,11 @@ export class MyPlane extends CGFobject {
 
     setHeightScale(heightScale) {
         this.heightScale = heightScale;
+        this.initBuffers();
+    }
+
+    setBottomHeightScale(bottomHeightScale) {
+        this.bottomHeightScale = bottomHeightScale;
         this.initBuffers();
     }
 
@@ -74,30 +94,54 @@ export class MyPlane extends CGFobject {
         return (r + g + b) / 3;
     }
 
-    getHeightAt(u, v) {
-        if (!this.heightData) {
+    getNormalizedHeightAt(u, v, heightData) {
+        if (!heightData) {
             return 0;
         }
 
-        const x = Math.min(this.heightData.width - 1, Math.max(0, Math.round(u * (this.heightData.width - 1))));
-        const y = Math.min(this.heightData.height - 1, Math.max(0, Math.round((1 - v) * (this.heightData.height - 1))));
-        const index = (y * this.heightData.width + x) * 4;
+        const x = Math.min(heightData.width - 1, Math.max(0, Math.round(u * (heightData.width - 1))));
+        const y = Math.min(heightData.height - 1, Math.max(0, Math.round((1 - v) * (heightData.height - 1))));
+        const index = (y * heightData.width + x) * 4;
 
-        const brightness = this.getPixelBrightness(this.heightData.data, index);
-        const brightnessRange = this.heightData.maxBrightness - this.heightData.minBrightness;
-        const normalizedHeight = brightnessRange > 0
-            ? (brightness - this.heightData.minBrightness) / brightnessRange
+        const brightness = this.getPixelBrightness(heightData.data, index);
+        const brightnessRange = heightData.maxBrightness - heightData.minBrightness;
+
+        return brightnessRange > 0
+            ? (brightness - heightData.minBrightness) / brightnessRange
             : 0;
+    }
+
+    getHeightAt(u, v) {
+        const normalizedHeight = this.getNormalizedHeightAt(u, v, this.heightData);
 
         return (normalizedHeight - 0.5) * this.heightScale;
     }
 
     getHeightAtWorld(x, z) {
-        const s = this.size / 2;
-        const u = Math.max(0, Math.min(1, (x + s) / this.size));
-        const v = Math.max(0, Math.min(1, (z + s) / this.size));
+        const { u, v } = this.getUvAtWorld(x, z);
 
         return this.getHeightAt(u, v);
+    }
+
+    getBottomHeightAt(u, v) {
+        const normalizedHeight = this.getNormalizedHeightAt(u, v, this.bottomHeightData);
+
+        return this.getBottomBaseY() - normalizedHeight * this.bottomHeightScale;
+    }
+
+    getBottomHeightAtWorld(x, z) {
+        const { u, v } = this.getUvAtWorld(x, z);
+
+        return this.getBottomHeightAt(u, v);
+    }
+
+    getUvAtWorld(x, z) {
+        const s = this.size / 2;
+
+        return {
+            u: Math.max(0, Math.min(1, (x + s) / this.size)),
+            v: Math.max(0, Math.min(1, (z + s) / this.size))
+        };
     }
 
     addVertex(x, z) {
@@ -111,9 +155,32 @@ export class MyPlane extends CGFobject {
         const dx = (right - left) / (2 * step);
         const dz = (up - down) / (2 * step);
 
-        let nx = -dx;
-        let ny = 1;
-        let nz = -dz;
+        const nx = -dx;
+        const ny = 1;
+        const nz = -dz;
+        const length = Math.sqrt(nx * nx + ny * ny + nz * nz);
+
+        this.vertices.push(x, y, z);
+        this.normals.push(nx / length, ny / length, nz / length);
+        this.texCoords.push((x + s) / this.size, 1 - ((z + s) / this.size));
+
+        return this.vertices.length / 3 - 1;
+    }
+
+    addBottomVertex(x, z) {
+        const s = this.size / 2;
+        const step = this.size / this.divisions;
+        const y = this.getBottomHeightAtWorld(x, z);
+        const left = this.getBottomHeightAtWorld(x - step, z);
+        const right = this.getBottomHeightAtWorld(x + step, z);
+        const down = this.getBottomHeightAtWorld(x, z - step);
+        const up = this.getBottomHeightAtWorld(x, z + step);
+        const dx = (right - left) / (2 * step);
+        const dz = (up - down) / (2 * step);
+
+        const nx = dx;
+        const ny = -1;
+        const nz = dz;
         const length = Math.sqrt(nx * nx + ny * ny + nz * nz);
 
         this.vertices.push(x, y, z);
@@ -133,7 +200,7 @@ export class MyPlane extends CGFobject {
         return this.vertices.length / 3 - 1;
     }
 
-    getBottomY() {
+    getBottomBaseY() {
         return -this.heightScale * 0.6;
     }
 
@@ -240,9 +307,9 @@ export class MyPlane extends CGFobject {
                 const dx = (right - left) / (2 * step);
                 const dz = (up - down) / (2 * step);
 
-                let nx = -dx;
-                let ny = 1;
-                let nz = -dz;
+                const nx = -dx;
+                const ny = 1;
+                const nz = -dz;
                 const length = Math.sqrt(nx * nx + ny * ny + nz * nz);
 
                 this.normals.push(nx / length, ny / length, nz / length);
@@ -262,12 +329,10 @@ export class MyPlane extends CGFobject {
             for (let x = 0; x <= this.divisions; x++) {
                 const worldX = start + x * step;
                 const worldZ = start + z * step;
-                const distance = Math.sqrt(worldX * worldX + worldZ * worldZ);
-                const projectedX = distance > radius ? worldX / distance * radius : worldX;
-                const projectedZ = distance > radius ? worldZ / distance * radius : worldZ;
+                const projection = this.projectToCircle(worldX, worldZ, radius);
 
-                topGrid[z][x] = distance <= radius + step * 1.5
-                    ? this.addVertex(projectedX, projectedZ)
+                topGrid[z][x] = projection.distance <= radius + step * 1.5
+                    ? this.addVertex(projection.x, projection.z)
                     : null;
             }
         }
@@ -294,28 +359,40 @@ export class MyPlane extends CGFobject {
     }
 
     initCircularBottom(radius) {
-        const bottomY = this.getBottomY();
+        const step = this.size / this.divisions;
+        const start = -this.size / 2;
+        const bottomGrid = [];
         const angularDivisions = Math.max(128, this.divisions * 2);
-        const bottomCenter = this.addFlatVertex(0, bottomY, 0, 0, -1, 0);
-        const bottomEdge = [];
 
-        for (let slice = 0; slice < angularDivisions; slice++) {
-            const angle = slice / angularDivisions * 2 * Math.PI;
+        for (let z = 0; z <= this.divisions; z++) {
+            bottomGrid[z] = [];
 
-            bottomEdge.push(this.addFlatVertex(
-                Math.cos(angle) * radius,
-                bottomY,
-                Math.sin(angle) * radius,
-                0,
-                -1,
-                0
-            ));
+            for (let x = 0; x <= this.divisions; x++) {
+                const worldX = start + x * step;
+                const worldZ = start + z * step;
+                const projection = this.projectToCircle(worldX, worldZ, radius);
+
+                bottomGrid[z][x] = projection.distance <= radius + step * 1.5
+                    ? this.addBottomVertex(projection.x, projection.z)
+                    : null;
+            }
         }
 
-        for (let slice = 0; slice < angularDivisions; slice++) {
-            const nextSlice = (slice + 1) % angularDivisions;
+        for (let z = 0; z < this.divisions; z++) {
+            for (let x = 0; x < this.divisions; x++) {
+                const i0 = bottomGrid[z][x];
+                const i1 = bottomGrid[z][x + 1];
+                const i2 = bottomGrid[z + 1][x];
+                const i3 = bottomGrid[z + 1][x + 1];
 
-            this.indices.push(bottomCenter, bottomEdge[slice], bottomEdge[nextSlice]);
+                if (i0 !== null && i1 !== null && i2 !== null) {
+                    this.indices.push(i0, i1, i2);
+                }
+
+                if (i1 !== null && i2 !== null && i3 !== null) {
+                    this.indices.push(i1, i3, i2);
+                }
+            }
         }
 
         for (let slice = 0; slice < angularDivisions; slice++) {
@@ -328,12 +405,26 @@ export class MyPlane extends CGFobject {
             const zB = Math.sin(angleB) * radius;
             const topA = this.addFlatVertex(xA, this.getHeightAtWorld(xA, zA), zA, Math.cos(angleA), 0, Math.sin(angleA));
             const topB = this.addFlatVertex(xB, this.getHeightAtWorld(xB, zB), zB, Math.cos(angleB), 0, Math.sin(angleB));
-            const bottomA = this.addFlatVertex(xA, bottomY, zA, Math.cos(angleA), 0, Math.sin(angleA));
-            const bottomB = this.addFlatVertex(xB, bottomY, zB, Math.cos(angleB), 0, Math.sin(angleB));
+            const bottomA = this.addFlatVertex(xA, this.getBottomHeightAtWorld(xA, zA), zA, Math.cos(angleA), 0, Math.sin(angleA));
+            const bottomB = this.addFlatVertex(xB, this.getBottomHeightAtWorld(xB, zB), zB, Math.cos(angleB), 0, Math.sin(angleB));
 
             this.indices.push(topA, topB, bottomA);
             this.indices.push(topB, bottomB, bottomA);
         }
+    }
+
+    projectToCircle(x, z, radius) {
+        const distance = Math.sqrt(x * x + z * z);
+
+        if (distance <= radius) {
+            return { x, z, distance };
+        }
+
+        return {
+            x: x / distance * radius,
+            z: z / distance * radius,
+            distance
+        };
     }
 }
 

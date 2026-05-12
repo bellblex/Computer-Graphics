@@ -48,7 +48,7 @@ export class MyScene extends CGFscene {
 
         this.panoramaSize = 100;
         this.terrainHeightScale = 25;
-        this.undersideHeightScale = 45;
+        this.undersideHeightScale = 80;
         this.sunSize = 10;
         this.sunAngle = 25;
         this.sunPosition = vec3.create();

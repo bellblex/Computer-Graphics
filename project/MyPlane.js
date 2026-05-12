@@ -8,8 +8,8 @@ export class MyPlane extends CGFobject {
         heightMapPath = null,
         heightScale = 4,
         circularRadius = null,
-        bottomHeightMapPath = null,
-        bottomHeightScale = 20
+        undersideHeightMapPath = null,
+        undersideHeightScale = 20
     ) {
         super(scene);
         this.size = size;
@@ -17,16 +17,16 @@ export class MyPlane extends CGFobject {
         this.heightScale = heightScale;
         this.circularRadius = circularRadius;
         this.heightData = null;
-        this.bottomHeightData = null;
-        this.bottomHeightScale = bottomHeightScale;
+        this.undersideHeightData = null;
+        this.undersideHeightScale = undersideHeightScale;
         this.initBuffers();
 
         if (heightMapPath) {
             this.loadHeightMap(heightMapPath, 'heightData');
         }
 
-        if (bottomHeightMapPath) {
-            this.loadHeightMap(bottomHeightMapPath, 'bottomHeightData');
+        if (undersideHeightMapPath) {
+            this.loadHeightMap(undersideHeightMapPath, 'undersideHeightData');
         }
     }
 
@@ -71,8 +71,8 @@ export class MyPlane extends CGFobject {
         this.initBuffers();
     }
 
-    setBottomHeightScale(bottomHeightScale) {
-        this.bottomHeightScale = bottomHeightScale;
+    setUndersideHeightScale(undersideHeightScale) {
+        this.undersideHeightScale = undersideHeightScale;
         this.initBuffers();
     }
 
@@ -123,16 +123,16 @@ export class MyPlane extends CGFobject {
         return this.getHeightAt(u, v);
     }
 
-    getBottomHeightAt(u, v) {
-        const normalizedHeight = this.getNormalizedHeightAt(u, v, this.bottomHeightData);
+    getUndersideHeightAt(u, v) {
+        const normalizedHeight = this.getNormalizedHeightAt(u, v, this.undersideHeightData);
 
-        return this.getBottomBaseY() - normalizedHeight * this.bottomHeightScale;
+        return this.getUndersideBaseY() - normalizedHeight * this.undersideHeightScale;
     }
 
-    getBottomHeightAtWorld(x, z) {
+    getUndersideHeightAtWorld(x, z) {
         const { u, v } = this.getUvAtWorld(x, z);
 
-        return this.getBottomHeightAt(u, v);
+        return this.getUndersideHeightAt(u, v);
     }
 
     getUvAtWorld(x, z) {
@@ -167,14 +167,14 @@ export class MyPlane extends CGFobject {
         return this.vertices.length / 3 - 1;
     }
 
-    addBottomVertex(x, z) {
+    addUndersideVertex(x, z) {
         const s = this.size / 2;
         const step = this.size / this.divisions;
-        const y = this.getBottomHeightAtWorld(x, z);
-        const left = this.getBottomHeightAtWorld(x - step, z);
-        const right = this.getBottomHeightAtWorld(x + step, z);
-        const down = this.getBottomHeightAtWorld(x, z - step);
-        const up = this.getBottomHeightAtWorld(x, z + step);
+        const y = this.getUndersideHeightAtWorld(x, z);
+        const left = this.getUndersideHeightAtWorld(x - step, z);
+        const right = this.getUndersideHeightAtWorld(x + step, z);
+        const down = this.getUndersideHeightAtWorld(x, z - step);
+        const up = this.getUndersideHeightAtWorld(x, z + step);
         const dx = (right - left) / (2 * step);
         const dz = (up - down) / (2 * step);
 
@@ -200,7 +200,7 @@ export class MyPlane extends CGFobject {
         return this.vertices.length / 3 - 1;
     }
 
-    getBottomBaseY() {
+    getUndersideBaseY() {
         return -this.heightScale * 0.6;
     }
 
@@ -225,7 +225,7 @@ export class MyPlane extends CGFobject {
 
     initPartMeshes() {
         const topIndices = this.indices.slice(0, this.topIndexCount);
-        const bottomIndices = this.indices.slice(this.topIndexCount);
+        const undersideIndices = this.indices.slice(this.topIndexCount);
 
         this.topMesh = new MyMeshPart(
             this.scene,
@@ -236,13 +236,13 @@ export class MyPlane extends CGFobject {
             this.primitiveType
         );
 
-        this.bottomMesh = bottomIndices.length > 0
+        this.undersideMesh = undersideIndices.length > 0
             ? new MyMeshPart(
                 this.scene,
                 this.vertices,
                 this.normals,
                 this.texCoords,
-                bottomIndices,
+                undersideIndices,
                 this.primitiveType
             )
             : null;
@@ -252,15 +252,15 @@ export class MyPlane extends CGFobject {
         this.topMesh.display();
     }
 
-    displayBottom() {
-        if (this.bottomMesh) {
-            this.bottomMesh.display();
+    displayUnderside() {
+        if (this.undersideMesh) {
+            this.undersideMesh.display();
         }
     }
 
     display() {
         this.displayTop();
-        this.displayBottom();
+        this.displayUnderside();
     }
 
     initRectangularBuffers() {
@@ -355,35 +355,35 @@ export class MyPlane extends CGFobject {
         }
 
         this.topIndexCount = this.indices.length;
-        this.initCircularBottom(radius);
+        this.initCircularUnderside(radius);
     }
 
-    initCircularBottom(radius) {
+    initCircularUnderside(radius) {
         const step = this.size / this.divisions;
         const start = -this.size / 2;
-        const bottomGrid = [];
+        const undersideGrid = [];
         const angularDivisions = Math.max(128, this.divisions * 2);
 
         for (let z = 0; z <= this.divisions; z++) {
-            bottomGrid[z] = [];
+            undersideGrid[z] = [];
 
             for (let x = 0; x <= this.divisions; x++) {
                 const worldX = start + x * step;
                 const worldZ = start + z * step;
                 const projection = this.projectToCircle(worldX, worldZ, radius);
 
-                bottomGrid[z][x] = projection.distance <= radius + step * 1.5
-                    ? this.addBottomVertex(projection.x, projection.z)
+                undersideGrid[z][x] = projection.distance <= radius + step * 1.5
+                    ? this.addUndersideVertex(projection.x, projection.z)
                     : null;
             }
         }
 
         for (let z = 0; z < this.divisions; z++) {
             for (let x = 0; x < this.divisions; x++) {
-                const i0 = bottomGrid[z][x];
-                const i1 = bottomGrid[z][x + 1];
-                const i2 = bottomGrid[z + 1][x];
-                const i3 = bottomGrid[z + 1][x + 1];
+                const i0 = undersideGrid[z][x];
+                const i1 = undersideGrid[z][x + 1];
+                const i2 = undersideGrid[z + 1][x];
+                const i3 = undersideGrid[z + 1][x + 1];
 
                 if (i0 !== null && i1 !== null && i2 !== null) {
                     this.indices.push(i0, i1, i2);
@@ -405,11 +405,11 @@ export class MyPlane extends CGFobject {
             const zB = Math.sin(angleB) * radius;
             const topA = this.addFlatVertex(xA, this.getHeightAtWorld(xA, zA), zA, Math.cos(angleA), 0, Math.sin(angleA));
             const topB = this.addFlatVertex(xB, this.getHeightAtWorld(xB, zB), zB, Math.cos(angleB), 0, Math.sin(angleB));
-            const bottomA = this.addFlatVertex(xA, this.getBottomHeightAtWorld(xA, zA), zA, Math.cos(angleA), 0, Math.sin(angleA));
-            const bottomB = this.addFlatVertex(xB, this.getBottomHeightAtWorld(xB, zB), zB, Math.cos(angleB), 0, Math.sin(angleB));
+            const undersideA = this.addFlatVertex(xA, this.getUndersideHeightAtWorld(xA, zA), zA, Math.cos(angleA), 0, Math.sin(angleA));
+            const undersideB = this.addFlatVertex(xB, this.getUndersideHeightAtWorld(xB, zB), zB, Math.cos(angleB), 0, Math.sin(angleB));
 
-            this.indices.push(topA, topB, bottomA);
-            this.indices.push(topB, bottomB, bottomA);
+            this.indices.push(topA, topB, undersideA);
+            this.indices.push(topB, undersideB, undersideA);
         }
     }
 

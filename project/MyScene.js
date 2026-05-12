@@ -5,13 +5,14 @@ import { MyPlane } from './MyPlane.js';
 
 const DEG_TO_RAD = Math.PI / 180;
 
-const GROUND_TEXTURE_PATH = 'textures/terrain_color.png';
-const GROUND_HEIGHT_MAP_PATH = 'textures/terrain_height.png';
-const SKY_TEXTURE_PATH = 'textures/sky2.jpg';
+const SKY_TEXTURE_PATH = 'textures/sky.jpg';
+const CLOUD_TEXTURE_PATH = 'textures/clouds.png';
+const TOP_TERRAIN_TEXTURE_PATH = 'textures/terrain_color.png';
+const TOP_TERRAIN_HEIGHT_MAP_PATH = 'textures/terrain_height.png';
 const UNDERSIDE_TEXTURE_PATH = 'textures/ground_bottom.svg';
 const UNDERSIDE_HEIGHT_MAP_PATH = 'textures/Mountain%20Range%208k%20Height%20Map/Mountain%20Range%20Height%20Map%20PNG.png';
 
-const GROUND_DIVISIONS = 160;
+const TERRAIN_DIVISIONS = 160;
 const CAMERA_TERRAIN_CLEARANCE = 2.5;
 
 function clamp(value, min, max) {
@@ -30,9 +31,10 @@ export class MyScene extends CGFscene {
         this.initCamera();
         this.initLights();
         this.initGlState();
-        this.initObjects();
+        this.initTextures();
         this.initMaterials();
         this.initShaders();
+        this.initObjects();
 
         this.setCameraView(this.cameraView);
         this.updateSunPosition();
@@ -42,11 +44,11 @@ export class MyScene extends CGFscene {
 
     initSettings() {
         this.displayAxis = false;
-        this.displayGround = true;
+        this.showTerrain = true;
 
         this.panoramaSize = 100;
         this.terrainHeightScale = 25;
-        this.bottomTerrainHeightScale = 45;
+        this.undersideHeightScale = 45;
         this.sunSize = 10;
         this.sunAngle = 25;
         this.sunPosition = vec3.create();
@@ -102,45 +104,87 @@ export class MyScene extends CGFscene {
     initObjects() {
         this.sun = new MySun(this, this.sunSize, 48, 64);
         this.updateDomes();
-        this.ground = this.createGround();
+        this.terrain = this.createTerrain();
+    }
+
+    initTextures() {
+        this.textures = {
+            sky: new CGFtexture(this, SKY_TEXTURE_PATH),
+            clouds: new CGFtexture(this, CLOUD_TEXTURE_PATH),
+            terrainTop: new CGFtexture(this, TOP_TERRAIN_TEXTURE_PATH),
+            terrainUnderside: new CGFtexture(this, UNDERSIDE_TEXTURE_PATH)
+        };
     }
 
     initMaterials() {
-        this.skyMaterial = new CGFappearance(this);
-        this.skyMaterial.setAmbient(1, 1, 1, 1);
-        this.skyMaterial.setDiffuse(1, 1, 1, 1);
-        this.skyMaterial.setSpecular(0, 0, 0, 1);
-        this.skyMaterial.setEmission(1, 1, 1, 1);
-        this.skyMaterial.setShininess(1);
-        this.skyMaterial.setTexture(new CGFtexture(this, SKY_TEXTURE_PATH));
-        this.skyMaterial.setTextureWrap('REPEAT', 'CLAMP_TO_EDGE');
+        this.materials = {
+            sky: this.createMaterial({
+                ambient: [1, 1, 1, 1],
+                diffuse: [1, 1, 1, 1],
+                specular: [0, 0, 0, 1],
+                emission: [1, 1, 1, 1],
+                shininess: 1,
+                texture: this.textures.sky,
+                wrapS: 'REPEAT',
+                wrapT: 'CLAMP_TO_EDGE'
+            }),
+            clouds: this.createMaterial({
+                ambient: [1, 1, 1, 1],
+                diffuse: [1, 1, 1, 1],
+                specular: [0, 0, 0, 1],
+                emission: [1, 1, 1, 1],
+                shininess: 1,
+                texture: this.textures.clouds,
+                wrapS: 'REPEAT',
+                wrapT: 'CLAMP_TO_EDGE'
+            }),
+            terrainTop: this.createMaterial({
+                ambient: [0.90, 0.95, 0.84, 1],
+                diffuse: [0.95, 1.00, 0.88, 1],
+                specular: [0.08, 0.08, 0.06, 1],
+                emission: [0.10, 0.13, 0.08, 1],
+                shininess: 8,
+                texture: this.textures.terrainTop,
+                wrapS: 'REPEAT',
+                wrapT: 'REPEAT'
+            }),
+            terrainUnderside: this.createMaterial({
+                ambient: [0.42, 0.38, 0.32, 1],
+                diffuse: [0.72, 0.66, 0.56, 1],
+                specular: [0.07, 0.065, 0.055, 1],
+                emission: [0.06, 0.045, 0.03, 1],
+                shininess: 10,
+                texture: this.textures.terrainUnderside,
+                wrapS: 'CLAMP_TO_EDGE',
+                wrapT: 'CLAMP_TO_EDGE'
+            })
+        };
+    }
 
-        this.cloudMaterial = new CGFappearance(this);
-        this.cloudMaterial.setAmbient(1, 1, 1, 1);
-        this.cloudMaterial.setDiffuse(1, 1, 1, 1);
-        this.cloudMaterial.setSpecular(0, 0, 0, 1);
-        this.cloudMaterial.setEmission(1, 1, 1, 1);
-        this.cloudMaterial.setShininess(1);
-        this.cloudMaterial.setTexture(new CGFtexture(this, 'textures/clouds.png'));
-        this.cloudMaterial.setTextureWrap('REPEAT', 'CLAMP_TO_EDGE');
+    createMaterial({
+        ambient,
+        diffuse,
+        specular,
+        emission,
+        shininess,
+        texture,
+        wrapS = 'REPEAT',
+        wrapT = 'REPEAT'
+    }) {
+        const material = new CGFappearance(this);
 
-        this.groundMaterial = new CGFappearance(this);
-        this.groundMaterial.setAmbient(0.90, 0.95, 0.84, 1);
-        this.groundMaterial.setDiffuse(0.95, 1.00, 0.88, 1);
-        this.groundMaterial.setSpecular(0.08, 0.08, 0.06, 1);
-        this.groundMaterial.setEmission(0.10, 0.13, 0.08, 1);
-        this.groundMaterial.setShininess(8);
-        this.groundMaterial.setTexture(new CGFtexture(this, GROUND_TEXTURE_PATH));
-        this.groundMaterial.setTextureWrap('REPEAT', 'REPEAT');
+        material.setAmbient(...ambient);
+        material.setDiffuse(...diffuse);
+        material.setSpecular(...specular);
+        material.setEmission(...emission);
+        material.setShininess(shininess);
 
-        this.groundBottomMaterial = new CGFappearance(this);
-        this.groundBottomMaterial.setAmbient(0.42, 0.38, 0.32, 1);
-        this.groundBottomMaterial.setDiffuse(0.72, 0.66, 0.56, 1);
-        this.groundBottomMaterial.setSpecular(0.07, 0.065, 0.055, 1);
-        this.groundBottomMaterial.setEmission(0.06, 0.045, 0.03, 1);
-        this.groundBottomMaterial.setShininess(10);
-        this.groundBottomMaterial.setTexture(new CGFtexture(this, UNDERSIDE_TEXTURE_PATH));
-        this.groundBottomMaterial.setTextureWrap('CLAMP_TO_EDGE', 'CLAMP_TO_EDGE');
+        if (texture) {
+            material.setTexture(texture);
+            material.setTextureWrap(wrapS, wrapT);
+        }
+
+        return material;
     }
 
     initShaders() {
@@ -150,7 +194,6 @@ export class MyScene extends CGFscene {
             'shaders/cloud_frag.glsl'
         );
         this.updateCloudShaderUniforms(0);
-
     }
 
     getCameraFarPlane() {
@@ -286,7 +329,7 @@ export class MyScene extends CGFscene {
         this.panoramaSize = Math.max(100, this.panoramaSize);
 
         this.updateDomes();
-        this.updateGroundSize();
+        this.updateTerrainSize();
 
         this.setCameraView(this.cameraView);
         this.updateSunPosition();
@@ -295,8 +338,8 @@ export class MyScene extends CGFscene {
     updateTerrainHeight() {
         this.terrainHeightScale = Math.max(0, this.terrainHeightScale);
 
-        if (this.ground) {
-            this.ground.setHeightScale(this.terrainHeightScale);
+        if (this.terrain) {
+            this.terrain.setHeightScale(this.terrainHeightScale);
         }
 
         this.updateDomes();
@@ -308,11 +351,11 @@ export class MyScene extends CGFscene {
         this.updateSunPosition();
     }
 
-    updateBottomTerrainHeight() {
-        this.bottomTerrainHeightScale = Math.max(0, this.bottomTerrainHeightScale);
+    updateUndersideHeight() {
+        this.undersideHeightScale = Math.max(0, this.undersideHeightScale);
 
-        if (this.ground) {
-            this.ground.setBottomHeightScale(this.bottomTerrainHeightScale);
+        if (this.terrain) {
+            this.terrain.setUndersideHeightScale(this.undersideHeightScale);
         }
     }
 
@@ -341,26 +384,26 @@ export class MyScene extends CGFscene {
         this.cloudLayer = new MyHalfSphere(this, this.panoramaSize - 1, 120, 80, overlap);
     }
 
-    updateGroundSize() {
-        if (this.ground) {
-            this.ground.setSize(this.panoramaSize * 2);
-            this.ground.setCircularRadius(this.panoramaSize);
+    updateTerrainSize() {
+        if (this.terrain) {
+            this.terrain.setSize(this.panoramaSize * 2);
+            this.terrain.setCircularRadius(this.panoramaSize);
             return;
         }
 
-        this.ground = this.createGround();
+        this.terrain = this.createTerrain();
     }
 
-    createGround() {
+    createTerrain() {
         return new MyPlane(
             this,
             this.panoramaSize * 2,
-            GROUND_DIVISIONS,
-            GROUND_HEIGHT_MAP_PATH,
+            TERRAIN_DIVISIONS,
+            TOP_TERRAIN_HEIGHT_MAP_PATH,
             this.terrainHeightScale,
             this.panoramaSize,
             UNDERSIDE_HEIGHT_MAP_PATH,
-            this.bottomTerrainHeightScale
+            this.undersideHeightScale
         );
     }
 
@@ -379,20 +422,20 @@ export class MyScene extends CGFscene {
         }
 
         this.displaySky();
-        this.displayGroundPlane();
+        this.displayTerrain();
         this.displaySun();
         this.displayCloudVolume();
     }
 
     displaySky() {
         this.pushMatrix();
-        this.skyMaterial.apply();
+        this.materials.sky.apply();
         this.sky.display();
         this.popMatrix();
     }
 
     keepCameraOutsideTerrain() {
-        if (!this.displayGround || !this.ground || !this.camera || !this.camera.position) {
+        if (!this.showTerrain || !this.terrain || !this.camera || !this.camera.position) {
             return;
         }
 
@@ -403,7 +446,7 @@ export class MyScene extends CGFscene {
             return;
         }
 
-        const terrainY = this.ground.getHeightAtWorld(position[0], position[2]);
+        const terrainY = this.terrain.getHeightAtWorld(position[0], position[2]);
         const minimumY = terrainY + CAMERA_TERRAIN_CLEARANCE;
 
         if (position[1] >= minimumY) {
@@ -456,7 +499,7 @@ export class MyScene extends CGFscene {
         this.pushMatrix();
         this.setActiveShader(this.cloudShader);
         this.updateCloudShaderUniforms(performance.now() / 1000);
-        this.cloudMaterial.apply();
+        this.materials.clouds.apply();
 
         const wasCulling = this.gl.isEnabled(this.gl.CULL_FACE);
         this.gl.depthMask(false);
@@ -471,18 +514,18 @@ export class MyScene extends CGFscene {
         this.popMatrix();
     }
 
-    displayGroundPlane() {
-        if (!this.displayGround) {
+    displayTerrain() {
+        if (!this.showTerrain) {
             return;
         }
 
         this.pushMatrix();
         const wasBlending = this.gl.isEnabled(this.gl.BLEND);
         this.gl.disable(this.gl.BLEND);
-        this.groundMaterial.apply();
-        this.ground.displayTop();
-        this.groundBottomMaterial.apply();
-        this.ground.displayBottom();
+        this.materials.terrainTop.apply();
+        this.terrain.displayTop();
+        this.materials.terrainUnderside.apply();
+        this.terrain.displayUnderside();
         if (wasBlending) {
             this.gl.enable(this.gl.BLEND);
         }

@@ -68,12 +68,12 @@ export class MyInterface extends CGFinterface {
             .name('Terrain height')
             .onChange(() => this.scene.updateTerrainHeight());
 
-        folder.add(this.scene, 'bottomTerrainHeightScale', 0, 80)
+        folder.add(this.scene, 'undersideHeightScale', 0, 80)
             .name('Underside height')
-            .onChange(() => this.scene.updateBottomTerrainHeight());
+            .onChange(() => this.scene.updateUndersideHeight());
 
-        folder.add(this.scene, 'displayGround')
-            .name('Ground');
+        folder.add(this.scene, 'showTerrain')
+            .name('Terrain');
 
         folder.add(this.scene, 'displayTexturedClouds')
             .name('Textured clouds');

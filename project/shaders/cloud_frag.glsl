@@ -96,6 +96,22 @@ float cloudDensityAt(vec3 p) {
     return clamp(scatteredMist * heightMask, 0.0, 1.0) * domeMask;
 }
 
+bool raySphereIntersection(vec3 origin, vec3 direction, float radius, out float entryDistance, out float exitDistance) {
+    float b = dot(origin, direction);
+    float c = dot(origin, origin) - radius * radius;
+    float discriminant = b * b - c;
+
+    if (discriminant < 0.0) {
+        return false;
+    }
+
+    float root = sqrt(discriminant);
+    entryDistance = -b - root;
+    exitDistance = -b + root;
+
+    return exitDistance > 0.0;
+}
+
 void main() {
     vec2 textureUV = vTextureCoord;
     textureUV.x += timeFactor * 0.004;
@@ -106,19 +122,28 @@ void main() {
     textureCloud.a *= uTextureCloudOpacity * uTextureCloudsEnabled;
 
     vec3 rayDirection = normalize(vLocalPosition - uCameraPosition);
-    float maxDistance = uPanoramaSize * 1.85;
-    float stepDistance = maxDistance / 30.0;
+    float entryDistance = 0.0;
+    float exitDistance = 0.0;
+
+    if (!raySphereIntersection(uCameraPosition, rayDirection, uPanoramaSize, entryDistance, exitDistance)) {
+        discard;
+    }
+
+    entryDistance = max(entryDistance, 0.0);
+
+    float marchDistance = max(exitDistance - entryDistance, 0.001);
+    float stepDistance = marchDistance / 36.0;
     float transmittance = 1.0;
     float scatteredLight = 0.0;
 
     vec3 sunDirection = normalize(uSunPosition - uCameraPosition);
     float sunAmount = pow(max(dot(rayDirection, sunDirection), 0.0), 5.0);
 
-    for (int i = 0; i < 30; i++) {
-        float t = (float(i) + 0.5) * stepDistance;
+    for (int i = 0; i < 36; i++) {
+        float t = entryDistance + (float(i) + 0.5) * stepDistance;
         vec3 samplePosition = uCameraPosition + rayDirection * t;
         float density = cloudDensityAt(samplePosition) * uCloudDensity * uFogEnabled;
-        float alpha = 1.0 - exp(-density * 0.105);
+        float alpha = 1.0 - exp(-density * stepDistance * 0.018);
 
         scatteredLight += transmittance * alpha * (0.62 + sunAmount * 0.75);
         transmittance *= 1.0 - alpha;

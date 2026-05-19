@@ -2,6 +2,7 @@ import { CGFscene, CGFcamera, CGFaxis, CGFappearance, CGFtexture, CGFshader } fr
 import { MySun } from './MySun.js';
 import { MyHalfSphere } from './MyHalfSphere.js';
 import { MyPlane } from './MyPlane.js';
+import { MyWagon } from './MyWagon.js';
 
 const DEG_TO_RAD = Math.PI / 180;
 const GROUND_TEXTURE_PATH = 'textures/terrain_color.png';
@@ -84,6 +85,7 @@ export class MyScene extends CGFscene {
         this.sun = new MySun(this, this.sunSize, 48, 64);
         this.updateDomes();
         this.ground = new MyPlane(this, this.panoramaSize * 2, 160, GROUND_HEIGHT_MAP_PATH, this.terrainHeightScale);
+        this.wagon = new MyWagon(this);
     }
 
     initMaterials() {
@@ -330,6 +332,7 @@ export class MyScene extends CGFscene {
         this.displayClouds();
         this.displayGroundPlane();
         this.displaySun();
+        this.displayWagon();
     }
 
     displaySky() {
@@ -370,6 +373,12 @@ export class MyScene extends CGFscene {
             this.sunPosition[2]
         );
         this.sun.display();
+        this.popMatrix();
+    }
+
+    displayWagon() {
+        this.pushMatrix();
+        this.wagon.display();
         this.popMatrix();
     }
 }

@@ -83,7 +83,6 @@ class FlowerPetal extends CGFobject {
         this.texCoords = [];
         this.indices = [];
 
-        // Petal in XZ plane: base at origin, tip at (0, 0, length)
         for (let i = 0; i <= this.steps; i++) {
             const t = i / this.steps;
             const z = this.length * t;
@@ -123,7 +122,7 @@ export class MyFlower {
 
         const pLen = 0.72 * scale;
         const pWid = 0.46 * scale;
-        const cRadius = 0.28 * scale;
+        const cRadius = 0.22 * scale;
         const stemR = Math.max(0.02, 0.04 * scale);
 
         this.stem = new FlowerStem(scene, stemR, this.stemHeight);
@@ -155,31 +154,30 @@ export class MyFlower {
         const s = this.scene;
         const gl = s.gl;
 
-        // Stem
         gl.disable(gl.CULL_FACE);
         this.stemMat.apply();
         s.pushMatrix();
         this.stem.display();
         s.popMatrix();
 
-        // Flower head at top of stem
         s.pushMatrix();
         s.translate(0, this.stemHeight, 0);
 
-        // Petals radiate outward in XZ plane
         this.petalMat.apply();
         for (let i = 0; i < this.petalCount; i++) {
             const angle = (2 * Math.PI * i) / this.petalCount;
             s.pushMatrix();
             s.rotate(angle, 0, 1, 0);
-            s.rotate(-0.40, 1, 0, 0); // tilt petals outward (more horizontal)
+            s.rotate(-0.40, 1, 0, 0); 
             this.petal.display();
             s.popMatrix();
         }
 
-        // Center disk
         this.centerMat.apply();
+        s.pushMatrix();
+        s.translate(0, 0.08, 0);
         this.center.display();
+        s.popMatrix();
 
         gl.enable(gl.CULL_FACE);
         s.popMatrix();

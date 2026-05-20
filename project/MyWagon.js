@@ -3,6 +3,7 @@ import { MyUnitCubeQuad } from "../tp4/MyUnitCubeQuad.js";
 import { MyQuad } from "../tp4/MyQuad.js";
 import { MyCylinder } from "../tp3/MyCylinder.js";
 import { MyCircle } from "./MyCircle.js";
+import { MyHalfCylinder } from "./MyHalfCylinder.js";
 
 
 export class MyWagon extends CGFobject {
@@ -13,7 +14,7 @@ export class MyWagon extends CGFobject {
         this.quad = new MyQuad(this.scene);
         this.cylinder = new MyCylinder(this.scene, 20, 1);
         this.circle = new MyCircle(this.scene, 20);
-
+        this.canopy = new MyHalfCylinder(this.scene, 20, 1);
         this.x = 0;
         this.y = 0;
         this.z = 0;
@@ -31,12 +32,13 @@ export class MyWagon extends CGFobject {
         this.scene.scale(1.5, 1.5, 1.5);
 
         this.scene.pushMatrix();
-        this.scene.translate(0, 0.9, 0);
+        this.scene.translate(0, 0.45, 0);
 
         // THE WAGON BODY
         // the wagon base 
         this.scene.pushMatrix();
-        this.scene.scale(2, 1, 1);
+        this.scene.translate(0, 0.1, 0);
+        this.scene.scale(1.4, 0.2, 2.8);
         this.cube.display();
         this.scene.popMatrix();
 
@@ -67,19 +69,27 @@ export class MyWagon extends CGFobject {
         this.scene.scale(1.4, 0.5, 0.1);
         this.cube.display();
         this.scene.popMatrix();
-        this.scene.popMatrix();
 
+        //THE WAGON BED
+        // rest for the feet
+        this.scene.pushMatrix();
+        this.scene.translate(0, 0.25, 1.85); 
+        this.scene.scale(1.6, 0.1, 0.7);
+        this.cube.display();
+        this.scene.popMatrix();
 
         //THE CLOTH COVER OF THE WAGON
         this.scene.pushMatrix();
         this.scene.gl.disable(this.scene.gl.CULL_FACE);
-        this.scene.translate(0, 1.8, -1.5);
-        this.scene.scale(0.74, 0.85, 3.0);
-        this.cylinder.display();
+        this.scene.translate(0, 0.8, -1.5);
+        this.scene.scale(0.75, 1.0, 3.0);
+        this.canopy.display();
         this.scene.gl.enable(this.scene.gl.CULL_FACE);
         this.scene.popMatrix();
 
-
+        
+        this.scene.popMatrix();
+        
         // THE WAGON WHEELS
         // the back left wheel
         this.scene.pushMatrix();

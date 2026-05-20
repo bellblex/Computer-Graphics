@@ -94,100 +94,50 @@ export class MyWagon extends CGFobject {
     }
 
     drawCover() {
-    this.clothMaterial.apply();
+        this.clothMaterial.apply();
 
-    const archRadius = 1.4;   // height of the arch
-    const wagonLength = 6;
-    const archSlices = 12;    // smoothness of the arch
-
-    // --- Arched roof using half-cylinder segments ---
-    // We build a half-cylinder manually using cube planks arranged in a semicircle
-    for (let i = 0; i < archSlices; i++) {
-        const angle1 = (i / archSlices) * Math.PI;       // 0 to PI (half circle)
-        const angle2 = ((i + 1) / archSlices) * Math.PI;
-        const midAngle = (angle1 + angle2) / 2;
-
-        const x = -archRadius * Math.cos(midAngle); // X position along the arch
-        const y = archRadius * Math.sin(midAngle);  // Y height of this segment
-
-        this.scene.pushMatrix();
-        this.scene.translate(x, 2.0 + y, 0);         // 2.0 = top of the walls
-        this.scene.rotate(-midAngle + Math.PI / 2, 0, 0, 1); // align with arch curve
-        this.scene.scale(0.35, 0.05, wagonLength);   // wide plank, thin, full length
-        this.cube.display();
-        this.scene.popMatrix();
-    }
-
-    // --- Left canvas side wall (taller than body) ---
-    this.scene.pushMatrix();
-    this.scene.translate(-1.52, 2.0 + archRadius / 2, 0);
-    this.scene.scale(0.05, archRadius, wagonLength);
-    this.cube.display();
-    this.scene.popMatrix();
-
-    // --- Right canvas side wall ---
-    this.scene.pushMatrix();
-    this.scene.translate(1.52, 2.0 + archRadius / 2, 0);
-    this.scene.scale(0.05, archRadius, wagonLength);
-    this.cube.display();
-    this.scene.popMatrix();
-
-    // --- Front end panel (semicircle approximated with stacked planks) ---
-    for (let i = 0; i < archSlices; i++) {
-        const angle1 = (i / archSlices) * Math.PI;
-        const angle2 = ((i + 1) / archSlices) * Math.PI;
-        const midAngle = (angle1 + angle2) / 2;
-
-        const x = -archRadius * Math.cos(midAngle);
-        const y = archRadius * Math.sin(midAngle);
-        const segWidth = 2 * archRadius * Math.sin((angle2 - angle1) / 2) * 2;
-
-        this.scene.pushMatrix();
-        this.scene.translate(x, 2.0 + y, wagonLength / 2);
-        this.scene.scale(segWidth * 0.52, 0.05, 0.05);
-        this.cube.display();
-        this.scene.popMatrix();
-    }
-
-    // --- Back end panel ---
-    for (let i = 0; i < archSlices; i++) {
-        const angle1 = (i / archSlices) * Math.PI;
-        const angle2 = ((i + 1) / archSlices) * Math.PI;
-        const midAngle = (angle1 + angle2) / 2;
-
-        const x = -archRadius * Math.cos(midAngle);
-        const y = archRadius * Math.sin(midAngle);
-        const segWidth = 2 * archRadius * Math.sin((angle2 - angle1) / 2) * 2;
-
-        this.scene.pushMatrix();
-        this.scene.translate(x, 2.0 + y, -wagonLength / 2);
-        this.scene.scale(segWidth * 0.52, 0.05, 0.05);
-        this.cube.display();
-        this.scene.popMatrix();
-    }
-
-    // --- Wooden hoops (visible support arches) ---
-    this.woodMaterial.apply();
-    const hoopCount = 5;
-    for (let h = 0; h < hoopCount; h++) {
-        const zPos = -wagonLength / 2 + (h / (hoopCount - 1)) * wagonLength;
+        const archRadius = 1.4;   
+        const wagonLength = 6;
+        const archSlices = 12;    
 
         for (let i = 0; i < archSlices; i++) {
-            const angle1 = (i / archSlices) * Math.PI;
+            const angle1 = (i / archSlices) * Math.PI;       
             const angle2 = ((i + 1) / archSlices) * Math.PI;
             const midAngle = (angle1 + angle2) / 2;
 
-            const x = -archRadius * Math.cos(midAngle);
-            const y = archRadius * Math.sin(midAngle);
+            const x = -archRadius * Math.cos(midAngle); 
+            const y = archRadius * Math.sin(midAngle);  
 
             this.scene.pushMatrix();
-            this.scene.translate(x, 2.0 + y, zPos);
-            this.scene.rotate(-midAngle + Math.PI / 2, 0, 0, 1);
-            this.scene.scale(0.35, 0.06, 0.08); // thin hoop plank
+            this.scene.translate(x, 2.0 + y, 0);         
+            this.scene.rotate(-midAngle + Math.PI / 2, 0, 0, 1); 
+            this.scene.scale(0.35, 0.05, wagonLength);  
             this.cube.display();
             this.scene.popMatrix();
         }
-    }
+
+        // --- Wooden hoops (visible support arches) ---
+        this.woodMaterial.apply();
+        const hoopCount = 5;
+        for (let h = 0; h < hoopCount; h++) {
+            const zPos = -wagonLength / 2 + (h / (hoopCount - 1)) * wagonLength;
+
+            for (let i = 0; i < archSlices; i++) {
+                const angle1 = (i / archSlices) * Math.PI;
+                const angle2 = ((i + 1) / archSlices) * Math.PI;
+                const midAngle = (angle1 + angle2) / 2;
+
+                const x = -archRadius * Math.cos(midAngle);
+                const y = archRadius * Math.sin(midAngle);
+
+                this.scene.pushMatrix();
+                this.scene.translate(x, 2.0 + y, zPos);
+                this.scene.rotate(-midAngle + Math.PI / 2, 0, 0, 1);
+                this.scene.scale(0.35, 0.06, 0.08); 
+                this.cube.display();
+                this.scene.popMatrix();
+            }
+        }
 }
 
     display() {

@@ -91,6 +91,20 @@ export class MyWagon extends CGFobject {
         this.scene.scale(0.1, 2, 6);
         this.cube.display();
         this.scene.popMatrix();
+
+        // back wall
+        this.scene.pushMatrix();
+        this.scene.translate(0, 1, -3);   
+        this.scene.scale(3, 2, 0.1);      
+        this.cube.display();
+        this.scene.popMatrix();
+
+        // front wall 
+        this.scene.pushMatrix();
+        this.scene.translate(0, 0.7, 3);   
+        this.scene.scale(3, 1.4, 0.1);      
+        this.cube.display();
+        this.scene.popMatrix();
     }
 
     drawCover() {
@@ -138,14 +152,66 @@ export class MyWagon extends CGFobject {
                 this.scene.popMatrix();
             }
         }
-}
+    }
+
+    drawSeat() {
+        this.woodMaterial.apply();
+
+        // --- Footrest platform (flat board sticking out at the bottom front) ---
+        this.scene.pushMatrix();
+        this.scene.translate(0, 0, 3.7);
+        this.scene.scale(3.2, 0.1, 1.8);
+        this.cube.display();
+        this.scene.popMatrix();
+
+        // --- Seat plank (sits against the front wall, wider and thicker) ---
+        this.scene.pushMatrix();
+        this.scene.translate(0, 0.5, 3.3);
+        this.scene.scale(3.2, 0.15, 1.2);
+        this.cube.display();
+        this.scene.popMatrix();
+
+        // --- Seat support brace left ---
+        this.scene.pushMatrix();
+        this.scene.translate(-1.4, 0.15, 3.1);
+        this.scene.scale(0.15, 0.6, 0.7);
+        this.cube.display();
+        this.scene.popMatrix();
+
+        // --- Seat support brace right ---
+        this.scene.pushMatrix();
+        this.scene.translate(1.4, 0.15, 3.1);
+        this.scene.scale(0.15, 0.6, 0.7);
+        this.cube.display();
+        this.scene.popMatrix();
+    }
+
+    drawTongue() {
+        this.woodMaterial.apply();
+
+        // --- Main tongue beam (long diagonal pole going forward and down) ---
+        this.scene.pushMatrix();
+        this.scene.translate(0, -0.1, 4.8);
+        this.scene.scale(0.18, 0.18, 3.5); // long thin beam
+        this.cube.display();
+        this.scene.popMatrix();
+
+        // --- Cross bar at the end (where horses attach) ---
+        this.scene.pushMatrix();
+        this.scene.translate(0, -0.1, 6.5);
+        this.scene.scale(2.4, 0.15, 0.15); // horizontal bar
+        this.cube.display();
+        this.scene.popMatrix();
+    }
 
     display() {
 
         this.scene.gl.disable(this.scene.gl.CULL_FACE);
-        // BODY OF THE WAGON
+        
         this.drawBody();
         this.drawCover();
+        this.drawSeat();
+        this.drawTongue();
 
         // WHEELS OF THE WAGON
         // Front Left Wheel

@@ -23,9 +23,9 @@ export class MyWagon extends CGFobject {
         this.woodMaterial.setShininess(5);
 
         this.clothMaterial = new CGFappearance(this.scene);
-        this.clothMaterial.setAmbient(0.85, 0.82, 0.72, 1);   // warm cream tint
+        this.clothMaterial.setAmbient(0.85, 0.82, 0.72, 1);   
         this.clothMaterial.setDiffuse(0.95, 0.9, 0.8, 1);
-        this.clothMaterial.setSpecular(0.02, 0.02, 0.02, 1);  // cloth is not shiny
+        this.clothMaterial.setSpecular(0.02, 0.02, 0.02, 1); 
         this.clothMaterial.setShininess(2);
 
         this.wheelMaterial.loadTexture('textures/dark_wood.png');
@@ -36,18 +36,29 @@ export class MyWagon extends CGFobject {
 
         this.clothMaterial.loadTexture('textures/cloth.png');
         this.clothMaterial.setTextureWrap('REPEAT', 'REPEAT');
+
+        // MOVEMENT STATE 
+        this.position = { x: 0, y: 0, z: 0 };
+        this.orientation = 0;      
+        this.speed = 0;             // CURRENT SPEED
+        this.maxSpeed = 5;          // MAX SPEED
+        this.acceleration = 2;      
+        this.turnSpeed = 1.5; 
+
+        // WHEEL ANIMATION 
+        this.wheelRoll = 0; 
+        this.frontWheelSteer = 0; 
     }
     
 
     drawWheel() {
         this.scene.pushMatrix();
         this.wheelMaterial.apply();
-        this.scene.translate(0, 0, -0.25); // ← center the hub around Z=0
+        this.scene.translate(0, 0, -0.25); 
         this.scene.scale(0.3, 0.3, 0.5);
         this.cylinder.display();
         this.scene.popMatrix();
 
-        // Rim planks — also centered on Z=0
         this.wheelMaterial.apply();
         const segments = 12;
         const radius = 1.5;
@@ -60,7 +71,6 @@ export class MyWagon extends CGFobject {
             this.scene.popMatrix();
         }
 
-        // Spokes — centered on Z=0
         for (let i = 0; i < 8; i++) {
             this.scene.pushMatrix();
             this.scene.rotate((i * Math.PI) / 4, 0, 0, 1);
@@ -72,34 +82,35 @@ export class MyWagon extends CGFobject {
 
     drawBody() {
         this.woodMaterial.apply();
+
         // Base Floor
         this.scene.pushMatrix();
-        this.scene.scale(3, 0.2, 6); // Width, Thickness, Length
+        this.scene.scale(3, 0.2, 6); 
         this.cube.display();
         this.scene.popMatrix();
 
         // Left Wall
         this.scene.pushMatrix();
-        this.scene.translate(-1.5, 1, 0); // Move left and up
+        this.scene.translate(-1.5, 1, 0); 
         this.scene.scale(0.1, 2, 6);
         this.cube.display();
         this.scene.popMatrix();
 
         // Right Wall
         this.scene.pushMatrix();
-        this.scene.translate(1.5, 1, 0); // Move right and up
+        this.scene.translate(1.5, 1, 0); 
         this.scene.scale(0.1, 2, 6);
         this.cube.display();
         this.scene.popMatrix();
 
-        // back wall
+        // Back Wall
         this.scene.pushMatrix();
         this.scene.translate(0, 1, -3);   
         this.scene.scale(3, 2, 0.1);      
         this.cube.display();
         this.scene.popMatrix();
 
-        // front wall 
+        // Front Wall 
         this.scene.pushMatrix();
         this.scene.translate(0, 0.7, 3);   
         this.scene.scale(3, 1.4, 0.1);      
@@ -130,7 +141,6 @@ export class MyWagon extends CGFobject {
             this.scene.popMatrix();
         }
 
-        // --- Wooden hoops (visible support arches) ---
         this.woodMaterial.apply();
         const hoopCount = 5;
         for (let h = 0; h < hoopCount; h++) {
@@ -157,28 +167,29 @@ export class MyWagon extends CGFobject {
     drawSeat() {
         this.woodMaterial.apply();
 
-        // --- Footrest platform (flat board sticking out at the bottom front) ---
+        // SEAT FOOT REST
         this.scene.pushMatrix();
         this.scene.translate(0, 0, 3.7);
         this.scene.scale(3.2, 0.1, 1.8);
         this.cube.display();
         this.scene.popMatrix();
 
-        // --- Seat plank (sits against the front wall, wider and thicker) ---
+        // SEAT PLANK
         this.scene.pushMatrix();
         this.scene.translate(0, 0.5, 3.3);
         this.scene.scale(3.2, 0.15, 1.2);
         this.cube.display();
         this.scene.popMatrix();
 
-        // --- Seat support brace left ---
+        // SEAT SUPPORTS
+        // Left Support 
         this.scene.pushMatrix();
         this.scene.translate(-1.4, 0.15, 3.1);
         this.scene.scale(0.15, 0.6, 0.7);
         this.cube.display();
         this.scene.popMatrix();
 
-        // --- Seat support brace right ---
+        // Right Support 
         this.scene.pushMatrix();
         this.scene.translate(1.4, 0.15, 3.1);
         this.scene.scale(0.15, 0.6, 0.7);
@@ -189,22 +200,55 @@ export class MyWagon extends CGFobject {
     drawTongue() {
         this.woodMaterial.apply();
 
-        // --- Main tongue beam (long diagonal pole going forward and down) ---
         this.scene.pushMatrix();
         this.scene.translate(0, -0.1, 4.8);
-        this.scene.scale(0.18, 0.18, 3.5); // long thin beam
+        this.scene.scale(0.18, 0.18, 3.5); 
         this.cube.display();
         this.scene.popMatrix();
 
-        // --- Cross bar at the end (where horses attach) ---
         this.scene.pushMatrix();
         this.scene.translate(0, -0.1, 6.5);
-        this.scene.scale(2.4, 0.15, 0.15); // horizontal bar
+        this.scene.scale(2.4, 0.15, 0.15); 
         this.cube.display();
         this.scene.popMatrix();
     }
 
+    update(deltaTime, keys) {
+        const dt = deltaTime / 1000;
+
+        // WAGON SPEED
+        if (keys['KeyW']) {
+            this.speed = Math.min(this.speed + this.acceleration * dt, this.maxSpeed);
+        } else if (keys['KeyS']) {
+            this.speed = Math.max(this.speed - this.acceleration * dt, 0);
+        } else {
+            this.speed = Math.max(this.speed - this.acceleration * 0.5 * dt, 0);
+        }
+
+        // WAGON STEERING 
+        const maxSteer = Math.PI / 5;
+        if (keys['KeyA']) {
+            this.frontWheelSteer = Math.min(this.frontWheelSteer + 2 * dt, maxSteer);
+            this.orientation += this.turnSpeed * dt * (this.speed / this.maxSpeed); 
+        } else if (keys['KeyD']) {
+            this.frontWheelSteer = Math.max(this.frontWheelSteer - 2 * dt, -maxSteer);
+            this.orientation -= this.turnSpeed * dt * (this.speed / this.maxSpeed);
+        } else {
+            this.frontWheelSteer *= 0.85;
+        }
+
+        this.position.x += Math.sin(this.orientation) * this.speed * dt;
+        this.position.z += Math.cos(this.orientation) * this.speed * dt;
+
+        this.wheelRoll += (this.speed * dt) / 1.5;
+    }
+
     display() {
+
+        this.scene.pushMatrix();
+
+        this.scene.translate(this.position.x, this.position.y, this.position.z);
+        this.scene.rotate(this.orientation, 0, 1, 0);
 
         this.scene.gl.disable(this.scene.gl.CULL_FACE);
         
@@ -217,14 +261,18 @@ export class MyWagon extends CGFobject {
         // Front Left Wheel
         this.scene.pushMatrix();
         this.scene.translate(-1.7, -0.5, 2);
+        this.scene.rotate(this.frontWheelSteer, 0, 1, 0);
         this.scene.rotate(Math.PI / 2, 0, 1, 0); 
+        this.scene.rotate(this.wheelRoll, 0, 0, 1);
         this.drawWheel();
         this.scene.popMatrix();
 
         // Front Right Wheel
         this.scene.pushMatrix();
         this.scene.translate(1.7, -0.5, 2);
+        this.scene.rotate(this.frontWheelSteer, 0, 1, 0);
         this.scene.rotate(-Math.PI / 2, 0, 1, 0);
+        this.scene.rotate(this.wheelRoll, 0, 0, 1);
         this.drawWheel();
         this.scene.popMatrix();
 
@@ -232,6 +280,7 @@ export class MyWagon extends CGFobject {
         this.scene.pushMatrix();
         this.scene.translate(-1.7, -0.5, -2); 
         this.scene.rotate(Math.PI / 2, 0, 1, 0);
+        this.scene.rotate(this.wheelRoll, 0, 0, 1);
         this.drawWheel();
         this.scene.popMatrix();
 
@@ -239,10 +288,12 @@ export class MyWagon extends CGFobject {
         this.scene.pushMatrix();
         this.scene.translate(1.7, -0.5, -2);
         this.scene.rotate(-Math.PI / 2, 0, 1, 0);
+        this.scene.rotate(this.wheelRoll, 0, 0, 1);
         this.drawWheel();
         this.scene.popMatrix();
 
         this.scene.gl.enable(this.scene.gl.CULL_FACE);
 
+        this.scene.popMatrix();
     }
 }

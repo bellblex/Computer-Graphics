@@ -30,6 +30,7 @@ export class MyScene extends CGFscene {
 
         this.setCameraView(this.cameraView);
         this.updateSunPosition();
+        this.setUpdatePeriod(16);
 
         this.axis = new CGFaxis(this);
     }
@@ -49,6 +50,11 @@ export class MyScene extends CGFscene {
         this.groundYaw = 0;
         this.groundPitch = 18;
         this.resetCamera = this.resetCamera.bind(this);
+
+        this.keys = {};
+        this.lastTime = 0;
+        document.addEventListener('keydown', (e) => this.keys[e.code] = true);
+        document.addEventListener('keyup', (e) => this.keys[e.code] = false);
     }
 
     initCamera() {
@@ -315,6 +321,15 @@ export class MyScene extends CGFscene {
         this.ground = new MyPlane(this, this.panoramaSize * 2, 160, GROUND_HEIGHT_MAP_PATH, this.terrainHeightScale);
     }
 
+    update(t) {
+        const deltaTime = t - this.lastTime;
+        this.lastTime = t;
+
+        if (deltaTime > 200) return;
+
+        this.wagon.update(deltaTime, this.keys);
+    }
+
     display() {
         this.gl.viewport(0, 0, this.gl.canvas.width, this.gl.canvas.height);
         this.gl.clear(this.gl.COLOR_BUFFER_BIT | this.gl.DEPTH_BUFFER_BIT);
@@ -377,8 +392,6 @@ export class MyScene extends CGFscene {
     }
 
     displayWagon() {
-        this.pushMatrix();
         this.wagon.display();
-        this.popMatrix();
     }
 }

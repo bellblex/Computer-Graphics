@@ -4,6 +4,7 @@ import { MyHalfSphere } from './MyHalfSphere.js';
 import { MyPlane } from './MyPlane.js';
 import { MyWagon } from './MyWagon.js';
 import { MyBarn } from './MyBarn.js';
+import { MyHale } from './MyHale.js';
 
 const DEG_TO_RAD = Math.PI / 180;
 const GROUND_TEXTURE_PATH = 'textures/terrain_color.png';
@@ -94,6 +95,13 @@ export class MyScene extends CGFscene {
         this.ground = new MyPlane(this, this.panoramaSize * 2, 160, GROUND_HEIGHT_MAP_PATH, this.terrainHeightScale);
         this.wagon = new MyWagon(this);
         this.barn = new MyBarn(this);
+        this.hale = [];
+        const numHales = 25;
+        for (let i = 0; i < numHales; i++) {
+            const x = Math.random() * this.panoramaSize * 0.8 - this.panoramaSize * 0.4;
+            const z = Math.random() * this.panoramaSize * 0.8 - this.panoramaSize * 0.4;
+            this.hale.push({ obj: new MyHale(this), x, z });
+        }
     }
 
     initMaterials() {
@@ -351,6 +359,7 @@ export class MyScene extends CGFscene {
         this.displaySun();
         this.displayWagon();
         this.displayBarn();
+        this.displayHales();
     }
 
     displaySky() {
@@ -409,5 +418,14 @@ export class MyScene extends CGFscene {
         this.barn.rotationY = Math.PI / 2;
         this.barn.scaleFactor = 1.5;
         this.popMatrix();
+    }
+
+    displayHales() {
+        for (const haleData of this.hale) {
+            this.pushMatrix();
+            this.translate(haleData.x, 0, haleData.z);
+            haleData.obj.display();
+            this.popMatrix();
+        }
     }
 }

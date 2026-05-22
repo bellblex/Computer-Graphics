@@ -20,6 +20,7 @@ export class MyBarn extends CGFobject {
         this.posY = 0;
         this.posZ = 0;
         this.rotationY = 0;
+        this.scaleFactor = 1;
         
         this.initMaterials();
     }
@@ -43,14 +44,25 @@ export class MyBarn extends CGFobject {
         this.roofGrey.loadTexture('textures/barn_roof.png');
         this.roofGrey.setTextureWrap('REPEAT', 'REPEAT');
 
-        this.doorWhite = new CGFappearance(this.scene);
-        this.doorWhite.setAmbient(0.6, 0.6, 0.6, 1.0);
-        this.doorWhite.setDiffuse(0.8, 0.8, 0.8, 1.0);
-        this.doorWhite.setSpecular(0.1, 0.1, 0.1, 1.0);
-        this.doorWhite.setShininess(10.0);
+        this.barnDoor = new CGFappearance(this.scene);
+        this.barnDoor.setAmbient(0.9, 0.9, 0.9, 1.0);
+        this.barnDoor.setDiffuse(1.0, 1.0, 1.0, 1.0);
+        this.barnDoor.setSpecular(0.2, 0.2, 0.2, 1.0);
+        this.barnDoor.setShininess(10.0);
+        this.barnDoor.setEmission(0.15, 0.15, 0.15, 1.0);
 
-        this.doorWhite.loadTexture('textures/barn_door.png');
-        this.doorWhite.setTextureWrap('REPEAT', 'REPEAT');
+        this.barnDoor.loadTexture('textures/barn_door.png.jpg');
+        this.barnDoor.setTextureWrap('REPEAT', 'REPEAT');
+
+        this.windowGlass = new CGFappearance(this.scene);
+        this.windowGlass.setAmbient(0.6, 0.8, 1.0, 1.0);   
+        this.windowGlass.setDiffuse(0.5, 0.75, 1.0, 1.0);  
+        this.windowGlass.setSpecular(1.0, 1.0, 1.0, 1.0);  
+        this.windowGlass.setShininess(100.0);              
+        this.windowGlass.setEmission(0.5, 0.6, 0.7, 1.0);
+
+        this.windowGlass.loadTexture('textures/barn_window.jpg');
+        this.windowGlass.setTextureWrap('REPEAT', 'REPEAT');
 
     }
 
@@ -137,6 +149,44 @@ export class MyBarn extends CGFobject {
             this.scene.popMatrix();
         }
     }
+
+    drawDoor() {
+        this.barnDoor.apply();
+
+        const doorW = 2.0;  // Width of the front door
+        const doorH = 2.2;  // Height of the front door
+        const wallD = 6.6;  // Depth of the barn
+
+        this.scene.pushMatrix();
+        // Placed right at ground level (doorH / 2), centered on X, and shifted slightly forward from the wall
+        this.scene.translate(0, doorH / 2, (wallD / 2) + 0.13);
+        this.scene.scale(doorW, doorH, 0.05); // A thin profile cube acting as the panel door
+        this.cube.display();
+        this.scene.popMatrix();
+    }
+
+    drawWindows() {
+        this.windowGlass.apply(); // Reusing the white window/door panel texture
+
+        const windowSize = 1.8; 
+        const windowY = 3.4;    
+        const wallD = 6.6;      
+        const offsetFromCenter = 2.5; 
+
+        // Left Window
+        this.scene.pushMatrix();
+        this.scene.translate(-offsetFromCenter, windowY, (wallD / 2) + 0.13);
+        this.scene.scale(windowSize, windowSize, 0.05);
+        this.cube.display();
+        this.scene.popMatrix();
+
+        // Right Window
+        this.scene.pushMatrix();
+        this.scene.translate(offsetFromCenter, windowY, (wallD / 2) + 0.13);
+        this.scene.scale(windowSize, windowSize, 0.05);
+        this.cube.display();
+        this.scene.popMatrix();
+    }
     
     display() {
         this.scene.gl.disable(this.scene.gl.CULL_FACE);
@@ -144,11 +194,14 @@ export class MyBarn extends CGFobject {
         this.scene.pushMatrix();
         this.scene.translate(this.posX, this.posY, this.posZ);
         this.scene.rotate(this.rotationY, 0, 1, 0);
+        this.scene.scale(this.scaleFactor, this.scaleFactor, this.scaleFactor);
 
         // THE BARN
         this.drawWalls();
         this.barnWood.apply();
         this.drawCaps();
+        this.drawDoor();
+        this.drawWindows();
 
         
         // THE ROOF OF THE BARN 

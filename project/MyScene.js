@@ -403,6 +403,11 @@ export class MyScene extends CGFscene {
         this.translate(-25, 1.3, 15); 
         this.scale(1.8, 1.8, 1.8); 
         this.barn.display();
+        this.barn.posX = -30.0;
+        this.barn.posY = -1.0;
+        this.barn.posZ = 0.0;
+        this.barn.rotationY = Math.PI / 2;
+        this.barn.scaleFactor = 1.5;
         this.popMatrix();
     }
 }

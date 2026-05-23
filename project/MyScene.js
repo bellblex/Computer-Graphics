@@ -17,6 +17,7 @@ function clamp(value, min, max) {
 export class MyScene extends CGFscene {
     constructor() {
         super();
+        this.wagonHasHale = false;
     }
 
     init(application) {
@@ -96,11 +97,11 @@ export class MyScene extends CGFscene {
         this.wagon = new MyWagon(this);
         this.barn = new MyBarn(this);
         this.hale = [];
-        const numHales = 25;
+        const numHales = 15;
         for (let i = 0; i < numHales; i++) {
             const x = Math.random() * this.panoramaSize * 0.8 - this.panoramaSize * 0.4;
             const z = Math.random() * this.panoramaSize * 0.8 - this.panoramaSize * 0.4;
-            this.hale.push({ obj: new MyHale(this), x, z });
+            this.hale.push({ obj: new MyHale(this), x, z, isPickedUp: false });
         }
     }
 
@@ -337,7 +338,7 @@ export class MyScene extends CGFscene {
 
         if (deltaTime > 200) return;
 
-        this.wagon.update(deltaTime, this.keys);
+        this.wagon.update(deltaTime, this.keys, this.hale);
     }
 
     display() {
@@ -422,8 +423,9 @@ export class MyScene extends CGFscene {
 
     displayHales() {
         for (const haleData of this.hale) {
+            if (haleData.isPickedUp) continue;
             this.pushMatrix();
-            this.translate(haleData.x, 0, haleData.z);
+            this.translate(haleData.x, -2, haleData.z);
             haleData.obj.display();
             this.popMatrix();
         }

@@ -48,6 +48,9 @@ export class MyWagon extends CGFobject {
         // WHEEL ANIMATION 
         this.wheelRoll = 0; 
         this.frontWheelSteer = 0; 
+
+        this.carriedHale = [];
+        this.maxHales = 3;
     }
     
 
@@ -213,7 +216,7 @@ export class MyWagon extends CGFobject {
         this.scene.popMatrix();
     }
 
-    update(deltaTime, keys) {
+    update(deltaTime, keys, halesArray) {
         const dt = deltaTime / 1000;
 
         // WAGON SPEED
@@ -241,6 +244,37 @@ export class MyWagon extends CGFobject {
         this.position.z += Math.cos(this.orientation) * this.speed * dt;
 
         this.wheelRoll += (this.speed * dt) / 1.5;
+
+        if (keys['KeyP'] && this.carriedHale.length < this.maxHales && halesArray) {
+            const interactionRadius = 4.0; 
+
+            for (let haleItem of halesArray) {
+                if (!haleItem.isPickedUp) {
+                    let dx = this.position.x - haleItem.x;
+                    let dz = this.position.z - haleItem.z;
+                    let distance = Math.sqrt(dx * dx + dz * dz);
+
+                    if (distance < interactionRadius) {
+                        this.carriedHale.push(haleItem);
+                        haleItem.isPickedUp = true;
+                        break; 
+                    }
+                }
+            }
+        }
+
+        if (keys['KeyL'] && this.carriedHale.length > 0) {
+            const haleItem = this.carriedHale.pop();
+            haleItem.x = this.position.x;
+            haleItem.z = this.position.z;
+            haleItem.isPickedUp = false;
+        }
+        
+
+        for (let i = 0; i < this.carriedHale.length; i++) {
+            this.carriedHale[i].x = this.position.x;
+            this.carriedHale[i].z = this.position.z;
+        }
     }
 
     display() {
@@ -256,6 +290,16 @@ export class MyWagon extends CGFobject {
         this.drawCover();
         this.drawSeat();
         this.drawTongue();
+
+        for (let i = 0; i < this.carriedHale.length; i++) {
+            this.scene.pushMatrix();
+            
+            let stackY = 0.4 + (i * 0.6); 
+            
+            this.scene.translate(0, stackY, 0); 
+            this.carriedHale[i].obj.display();
+            this.scene.popMatrix();
+        }
 
         // WHEELS OF THE WAGON
         // Front Left Wheel

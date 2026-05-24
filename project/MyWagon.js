@@ -322,7 +322,7 @@ export class MyWagon extends CGFobject {
         this.scene.translate(1.7, -0.5, 2);
         this.scene.rotate(this.frontWheelSteer, 0, 1, 0);
         this.scene.rotate(-Math.PI / 2, 0, 1, 0);
-        this.scene.rotate(this.wheelRoll, 0, 0, 1);
+        this.scene.rotate(-this.wheelRoll, 0, 0, 1);
         this.drawWheel();
         this.scene.popMatrix();
 
@@ -338,7 +338,7 @@ export class MyWagon extends CGFobject {
         this.scene.pushMatrix();
         this.scene.translate(1.7, -0.5, -2);
         this.scene.rotate(-Math.PI / 2, 0, 1, 0);
-        this.scene.rotate(this.wheelRoll, 0, 0, 1);
+        this.scene.rotate(-this.wheelRoll, 0, 0, 1);
         this.drawWheel();
         this.scene.popMatrix();
 

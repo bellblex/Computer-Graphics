@@ -6,6 +6,9 @@ import { MyRock } from './MyRock.js';
 import { MyFlower } from './MyFlower.js';
 import { MyGrassPatch } from './MyGrassPatch.js';
 import { MyPath, PATH_CONTROL_POINTS } from './MyPath.js';
+import { MyWagon } from './MyWagon.js';
+import { MyBarn } from './MyBarn.js';
+import { MyHale } from './MyHale.js';
 
 const DEG_TO_RAD = Math.PI / 180;
 
@@ -38,6 +41,14 @@ const BASE_GRASS_PATCH_COUNT = 140;
 const MAX_FLOWER_COUNT = 620;
 const MAX_GRASS_PATCH_COUNT = 620;
 const MAX_ROCK_COUNT = 420;
+const HALE_COUNT = 15;
+const WAGON_HEIGHT_OFFSET = 2.1;
+const WAGON_SLOPE_HALF_LENGTH = 2.6;
+const WAGON_SLOPE_HALF_WIDTH = 1.5;
+const WAGON_MAX_TILT = 0.38;
+const HALE_HEIGHT_OFFSET = 0.15;
+const BARN_X = -25;
+const BARN_Z = 15;
 
 function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
@@ -55,6 +66,7 @@ function createRandom(seed) {
 export class MyScene extends CGFscene {
     constructor() {
         super();
+        this.wagonHasHale = false;
     }
 
     init(application) {
@@ -71,6 +83,7 @@ export class MyScene extends CGFscene {
 
         this.setCameraView(this.cameraView);
         this.updateSunPosition();
+        this.setUpdatePeriod(16);
 
         this.axis = new CGFaxis(this);
     }
@@ -114,6 +127,11 @@ export class MyScene extends CGFscene {
         this.groundYaw = 0;
         this.groundPitch = 18;
         this.resetCamera = this.resetCamera.bind(this);
+
+        this.keys = {};
+        this.lastTime = 0;
+        document.addEventListener('keydown', (e) => this.keys[e.code] = true);
+        document.addEventListener('keyup', (e) => this.keys[e.code] = false);
     }
 
     initCamera() {
@@ -154,6 +172,9 @@ export class MyScene extends CGFscene {
         this.updateTerrainBoundObjects();
         this.rockVariants = this.createRockVariants();
         this.generateRocks();
+        this.wagon = new MyWagon(this);
+        this.barn = new MyBarn(this);
+        this.generateHales();
     }
 
     initTextures() {
@@ -284,6 +305,59 @@ export class MyScene extends CGFscene {
                 isDead,
             });
         }
+    }
+
+    generateHales() {
+        this.hale = [];
+
+        for (let i = 0; i < HALE_COUNT; i++) {
+            const t0 = this.randHash(i, 40);
+            const t1 = this.randHash(i, 41);
+            const angle = t0 * 2 * Math.PI;
+            const distance = Math.sqrt(t1) * this.panoramaSize * 0.48;
+            const x = Math.cos(angle) * distance;
+            const z = Math.sin(angle) * distance;
+
+            this.hale.push({ obj: new MyHale(this), x, z, isPickedUp: false });
+        }
+    }
+
+    updateWagonTerrainPose() {
+        if (!this.wagon) {
+            return;
+        }
+
+        const yaw = this.wagon.orientation;
+        const forwardX = Math.sin(yaw);
+        const forwardZ = Math.cos(yaw);
+        const rightX = Math.cos(yaw);
+        const rightZ = -Math.sin(yaw);
+        const x = this.wagon.position.x;
+        const z = this.wagon.position.z;
+
+        const frontHeight = this.getTerrainHeightAt(
+            x + forwardX * WAGON_SLOPE_HALF_LENGTH,
+            z + forwardZ * WAGON_SLOPE_HALF_LENGTH
+        );
+        const backHeight = this.getTerrainHeightAt(
+            x - forwardX * WAGON_SLOPE_HALF_LENGTH,
+            z - forwardZ * WAGON_SLOPE_HALF_LENGTH
+        );
+        const rightHeight = this.getTerrainHeightAt(
+            x + rightX * WAGON_SLOPE_HALF_WIDTH,
+            z + rightZ * WAGON_SLOPE_HALF_WIDTH
+        );
+        const leftHeight = this.getTerrainHeightAt(
+            x - rightX * WAGON_SLOPE_HALF_WIDTH,
+            z - rightZ * WAGON_SLOPE_HALF_WIDTH
+        );
+
+        const pitch = Math.atan2(backHeight - frontHeight, WAGON_SLOPE_HALF_LENGTH * 2);
+        const roll = Math.atan2(leftHeight - rightHeight, WAGON_SLOPE_HALF_WIDTH * 2);
+
+        this.wagon.position.y = this.getTerrainHeightAt(x, z) + WAGON_HEIGHT_OFFSET;
+        this.wagon.pitch = clamp(pitch, -WAGON_MAX_TILT, WAGON_MAX_TILT);
+        this.wagon.roll = clamp(roll, -WAGON_MAX_TILT, WAGON_MAX_TILT);
     }
 
     initMaterials() {
@@ -532,6 +606,7 @@ export class MyScene extends CGFscene {
         this.generateRocks();
         this.initFlowers();
         this.initGrass();
+        this.generateHales();
 
         this.setCameraView(this.cameraView);
         this.updateSunPosition();
@@ -665,6 +740,16 @@ export class MyScene extends CGFscene {
 
     // ── display ───────────────────────────────────────────────────────────────
 
+    update(t) {
+        const deltaTime = t - this.lastTime;
+        this.lastTime = t;
+
+        if (deltaTime > 200) return;
+
+        this.wagon.update(deltaTime, this.keys, this.hale);
+        this.updateWagonTerrainPose();
+    }
+
     display() {
         this.gl.viewport(0, 0, this.gl.canvas.width, this.gl.canvas.height);
         this.gl.clear(this.gl.COLOR_BUFFER_BIT | this.gl.DEPTH_BUFFER_BIT);
@@ -685,6 +770,9 @@ export class MyScene extends CGFscene {
         this.displayPath();
         this.displayFlowers();
         this.displayGrass();
+        this.displayWagon();
+        this.displayBarn();
+        this.displayHales();
     }
 
     displaySky() {
@@ -878,5 +966,42 @@ export class MyScene extends CGFscene {
 
         this.gl.enable(this.gl.CULL_FACE);
         this.setActiveShader(this.defaultShader);
+    }
+    
+    displayWagon() {
+        if (!this.wagon) {
+            return;
+        }
+
+        this.updateWagonTerrainPose();
+
+        this.wagon.display();
+    }
+
+    displayBarn() {
+        const y = this.getTerrainHeightAt(BARN_X, BARN_Z) + 1.3;
+
+        this.pushMatrix();
+        this.translate(BARN_X, y, BARN_Z); 
+        this.scale(1.8, 1.8, 1.8); 
+        this.barn.display();
+        this.barn.posX = -30.0;
+        this.barn.posY = -1.0;
+        this.barn.posZ = 0.0;
+        this.barn.rotationY = Math.PI / 2;
+        this.barn.scaleFactor = 1.5;
+        this.popMatrix();
+    }
+
+    displayHales() {
+        for (const haleData of this.hale) {
+            if (haleData.isPickedUp) continue;
+            const y = this.getTerrainHeightAt(haleData.x, haleData.z) + HALE_HEIGHT_OFFSET;
+
+            this.pushMatrix();
+            this.translate(haleData.x, y, haleData.z);
+            haleData.obj.display();
+            this.popMatrix();
+        }
     }
 }

@@ -3,6 +3,9 @@ import { MySun } from './MySun.js';
 import { MyHalfSphere } from './MyHalfSphere.js';
 import { MyPlane } from './MyPlane.js';
 import { MyRock } from './MyRock.js';
+import { MyFlower } from './MyFlower.js';
+import { MyGrassPatch } from './MyGrassPatch.js';
+import { MyPath, PATH_CONTROL_POINTS } from './MyPath.js';
 
 const DEG_TO_RAD = Math.PI / 180;
 
@@ -62,6 +65,14 @@ export class MyScene extends CGFscene {
 
         this.axis = new CGFaxis(this);
     }
+
+    // ── deterministic pseudo-random (0,1) ────────────────────────────────────
+    randHash(i, salt) {
+        const s = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453;
+        return s - Math.floor(s);
+    }
+
+    // ── init ──────────────────────────────────────────────────────────────────
 
     initSettings() {
         this.displayAxis = false;
@@ -143,6 +154,98 @@ export class MyScene extends CGFscene {
             terrainUnderside: new CGFtexture(this, UNDERSIDE_TEXTURE_PATH),
             rocks: ROCK_TEXTURE_SETS.map((textureSet) => new CGFtexture(this, textureSet.diffuse))
         };
+
+        this.initPath();
+        this.initFlowers();
+        this.initGrass();
+
+        this.controlPointMarker = new MyHalfSphere(this, 0.3, 8, 4, 0);
+    }
+
+    initFlowers() {
+        const palette = [
+            { petal: [1.00, 0.38, 0.60], center: [1.00, 0.85, 0.30] }, 
+            { petal: [1.00, 0.50, 0.18], center: [1.00, 0.80, 0.00] }, 
+        ];
+
+        this.flowers = [];
+        const N = 130;
+        for (let i = 0; i < N; i++) {
+            const t0 = this.randHash(i, 10);
+            const t1 = this.randHash(i, 11);
+            const t2 = this.randHash(i, 12);
+            const t3 = this.randHash(i, 13);
+            const t4 = this.randHash(i, 14);
+
+            const angle  = t0 * 2 * Math.PI;
+            const radius = 3 + t1 * this.panoramaSize * 0.82;
+            const x = radius * Math.cos(angle);
+            const z = radius * Math.sin(angle);
+
+            if (this.isOnPath(x, z, 0.5)) continue;
+
+            const col = palette[Math.floor(t4 * palette.length)];
+
+            this.flowers.push({
+                flower: new MyFlower(this, {
+                    stemHeight: 0.8 + t2 * 1.2,
+                    scale:      0.9 + t3 * 1.2, 
+                    petalCount: 5 + Math.floor(t4 * 4),
+                    petalColor:  col.petal,
+                    centerColor: col.center,
+                }),
+                x, z,
+                rotY: t0 * Math.PI * 2,
+            });
+        }
+    }
+
+    initPath() {
+        this.path = new MyPath(this, PATH_CONTROL_POINTS, 4.0, 24);
+    }
+
+    isOnPath(x, z, buffer = 0) {
+        const threshold = 2.0 + buffer;
+        const thrSq = threshold * threshold;
+        for (const pt of this.path.centerline) {
+            const dx = x - pt.x;
+            const dz = z - pt.z;
+            if (dx * dx + dz * dz < thrSq) return true;
+        }
+        return false;
+    }
+
+    initGrass() {
+        this.grassPatches = [];
+        const N = 140;
+        for (let i = 0; i < N; i++) {
+            const t0 = this.randHash(i, 20);
+            const t1 = this.randHash(i, 21);
+            const t2 = this.randHash(i, 22);
+            const t3 = this.randHash(i, 23);
+
+            const angle  = t0 * 2 * Math.PI;
+            const radius = 2 + t1 * this.panoramaSize * 0.86;
+            const spread = 4.5 + t3 * 4.5; 
+            const x = radius * Math.cos(angle);
+            const z = radius * Math.sin(angle);
+
+            if (this.isOnPath(x, z, spread * 0.5)) continue;
+
+            const isDead = t2 < 0.22; 
+
+            this.grassPatches.push({
+                patch: new MyGrassPatch(this, {
+                    bladeCount: 22 + Math.floor(t3 * 16), 
+                    spread,
+                    height:  0.70 + t3 * 0.85,            
+                    isDead,
+                    seed: i * 13,
+                }),
+                x, z,
+                isDead,
+            });
+        }
     }
 
     initMaterials() {
@@ -196,7 +299,24 @@ export class MyScene extends CGFscene {
                 texture,
                 wrapS: 'REPEAT',
                 wrapT: 'REPEAT'
-            }))
+            })),
+            path: this.createMaterial({
+                ambient: [1, 1, 1, 1],
+                diffuse: [1, 1, 1, 1],
+                specular: [0, 0, 0, 1],
+                emission: [0, 0, 0, 1],
+                shininess: 1,
+                texture: new CGFtexture(this, 'textures/road.png'),
+                wrapS: 'REPEAT',
+                wrapT: 'REPEAT'
+            }),
+            controlPoint: this.createMaterial({
+                ambient: [0, 0, 0, 1],
+                diffuse: [0, 0, 0, 1],
+                specular: [0, 0, 0, 1],
+                emission: [0, 0, 0, 1],
+                shininess: 1
+            })
         };
     }
 
@@ -233,7 +353,17 @@ export class MyScene extends CGFscene {
             'shaders/cloud_frag.glsl'
         );
         this.updateCloudShaderUniforms(0);
+        this.cloudShader.setUniformsValues({ timeFactor: 0 });
+
+        this.grassShader = new CGFshader(
+            this.gl,
+            'shaders/grass_vert.glsl',
+            'shaders/grass_frag.glsl'
+        );
+        this.grassShader.setUniformsValues({ uTime: 0, uIsDead: 0.0 });
     }
+
+    // ── camera ────────────────────────────────────────────────────────────────
 
     getCameraFarPlane() {
         return Math.max(1000, this.panoramaSize * 8);
@@ -257,15 +387,15 @@ export class MyScene extends CGFscene {
         const views = {
             Orbit: {
                 position: vec3.fromValues(size * 1.45, size * 0.78, size * 1.45),
-                target: vec3.fromValues(0, size * 0.22, 0)
+                target:   vec3.fromValues(0, size * 0.22, 0)
             },
             Atmosphere: {
                 position: vec3.fromValues(size * 0.45, size * 0.62, size * 1.45),
-                target: vec3.fromValues(0, size * 0.35, 0)
+                target:   vec3.fromValues(0, size * 0.35, 0)
             },
             Top: {
                 position: vec3.fromValues(size * 0.02, size * 2.15, size * 0.02),
-                target: vec3.fromValues(0, 0, 0)
+                target:   vec3.fromValues(0, 0, 0)
             }
         };
 
@@ -282,15 +412,15 @@ export class MyScene extends CGFscene {
         this.cameraView = 'Ground';
         this.updateCameraClipping();
 
-        const size = this.panoramaSize;
-        const eyeHeight = this.getGroundCameraHeight();
+        const size        = this.panoramaSize;
+        const eyeHeight   = this.getGroundCameraHeight();
         const lookDistance = size * 0.6;
-        const yaw = this.groundYaw * DEG_TO_RAD;
+        const yaw   = this.groundYaw   * DEG_TO_RAD;
         const pitch = this.groundPitch * DEG_TO_RAD;
 
-        const position = vec3.fromValues(0, eyeHeight, 0);
+        const position  = vec3.fromValues(0, eyeHeight, 0);
         const direction = vec3.fromValues(
-            Math.sin(yaw) * Math.cos(pitch),
+            Math.sin(yaw)  * Math.cos(pitch),
             Math.sin(pitch),
             -Math.cos(yaw) * Math.cos(pitch)
         );
@@ -304,12 +434,14 @@ export class MyScene extends CGFscene {
         this.camera.setTarget(target);
     }
 
+    // ── sun / lighting ────────────────────────────────────────────────────────
+
     updateSunPosition() {
-        const radius = Math.max(1, this.panoramaSize - this.sunSize - 2);
-        const minSunY = this.getMaxTerrainHeight() + this.sunSize + 2;
-        const minCos = clamp(minSunY / radius, 0, 1);
+        const radius   = Math.max(1, this.panoramaSize - this.sunSize - 2);
+        const minSunY  = this.getMaxTerrainHeight() + this.sunSize + 2;
+        const minCos   = clamp(minSunY / radius, 0, 1);
         const maxAngle = Math.acos(minCos) / DEG_TO_RAD;
-        const angle = clamp(this.sunAngle, -maxAngle, maxAngle) * DEG_TO_RAD;
+        const angle    = clamp(this.sunAngle, -maxAngle, maxAngle) * DEG_TO_RAD;
 
         this.sunPosition = vec3.fromValues(
             radius * Math.sin(angle),
@@ -321,9 +453,7 @@ export class MyScene extends CGFscene {
     }
 
     updateSunLight() {
-        if (!this.lights || this.lights.length === 0) {
-            return;
-        }
+        if (!this.lights || this.lights.length === 0) return;
 
         const sunLight = this.lights[0];
         const lightRayDirection = vec3.fromValues(
@@ -334,19 +464,12 @@ export class MyScene extends CGFscene {
 
         if (this.lightMode === 'Directional') {
             sunLight.setPosition(
-                lightRayDirection[0],
-                lightRayDirection[1],
-                lightRayDirection[2],
-                0
+                lightRayDirection[0], lightRayDirection[1], lightRayDirection[2], 0
             );
             sunLight.setAmbient(0.42, 0.38, 0.28, 1);
-        }
-        else {
+        } else {
             sunLight.setPosition(
-                this.sunPosition[0],
-                this.sunPosition[1],
-                this.sunPosition[2],
-                1
+                this.sunPosition[0], this.sunPosition[1], this.sunPosition[2], 1
             );
             sunLight.setAmbient(0.22, 0.20, 0.15, 1);
         }
@@ -354,9 +477,7 @@ export class MyScene extends CGFscene {
         sunLight.setDiffuse(1.15, 1.05, 0.78, 1);
         sunLight.setSpecular(0.62, 0.54, 0.38, 1);
         sunLight.setSpotDirection(
-            lightRayDirection[0],
-            lightRayDirection[1],
-            lightRayDirection[2]
+            lightRayDirection[0], lightRayDirection[1], lightRayDirection[2]
         );
         sunLight.setSpotCutOff(180);
         sunLight.setSpotExponent(0);
@@ -364,9 +485,10 @@ export class MyScene extends CGFscene {
         sunLight.update();
     }
 
+    // ── panorama / terrain update helpers ─────────────────────────────────────
+
     updatePanoramaSize() {
         this.panoramaSize = Math.max(100, this.panoramaSize);
-
         this.updateDomes();
         this.updateTerrainSize();
         this.generateRocks();
@@ -383,11 +505,7 @@ export class MyScene extends CGFscene {
         }
 
         this.updateDomes();
-
-        if (this.cameraView === 'Ground') {
-            this.setGroundLook();
-        }
-
+        if (this.cameraView === 'Ground') this.setGroundLook();
         this.updateSunPosition();
     }
 
@@ -420,8 +538,8 @@ export class MyScene extends CGFscene {
     updateDomes() {
         const overlap = this.getDomeGroundOverlap();
 
-        this.sky = new MyHalfSphere(this, this.panoramaSize, 100, 100, overlap);
-        this.cloudLayer = new MyHalfSphere(this, this.panoramaSize - 1, 120, 80, overlap);
+        this.sky        = new MyHalfSphere(this, this.panoramaSize,     100, 100, overlap);
+        this.cloudLayer = new MyHalfSphere(this, this.panoramaSize - 1, 100, 100, overlap);
     }
 
     updateTerrainSize() {
@@ -497,6 +615,8 @@ export class MyScene extends CGFscene {
         }
     }
 
+    // ── display ───────────────────────────────────────────────────────────────
+
     display() {
         this.gl.viewport(0, 0, this.gl.canvas.width, this.gl.canvas.height);
         this.gl.clear(this.gl.COLOR_BUFFER_BIT | this.gl.DEPTH_BUFFER_BIT);
@@ -507,15 +627,16 @@ export class MyScene extends CGFscene {
         this.applyViewMatrix();
         this.updateSunLight();
 
-        if (this.displayAxis) {
-            this.axis.display();
-        }
+        if (this.displayAxis) this.axis.display();
 
         this.displaySky();
         this.displayTerrain();
         this.displayRocks();
         this.displaySun();
-        this.displayCloudVolume();
+        this.displayClouds();
+        this.displayPath();
+        this.displayFlowers();
+        this.displayGrass();
     }
 
     displaySky() {
@@ -582,27 +703,36 @@ export class MyScene extends CGFscene {
         });
     }
 
-    displayCloudVolume() {
+    displayClouds() {
         if (!this.displayTexturedClouds && !this.displayCloudFog) {
             return;
         }
 
         this.pushMatrix();
         this.setActiveShader(this.cloudShader);
-        this.updateCloudShaderUniforms(performance.now() / 1000);
+        this.updateCloudShaderUniforms(performance.now() / 2000);
         this.materials.clouds.apply();
-
-        const wasCulling = this.gl.isEnabled(this.gl.CULL_FACE);
-        this.gl.depthMask(false);
-        this.gl.disable(this.gl.CULL_FACE);
         this.cloudLayer.display();
-        if (wasCulling) {
-            this.gl.enable(this.gl.CULL_FACE);
-        }
-        this.gl.depthMask(true);
-
         this.setActiveShader(this.defaultShader);
         this.popMatrix();
+    }
+
+    displayPath() {
+        this.gl.disable(this.gl.CULL_FACE);
+        this.materials.path.apply();
+        this.pushMatrix();
+        this.path.display();
+        this.popMatrix();
+
+        this.materials.controlPoint.apply();
+        for (const pt of PATH_CONTROL_POINTS) {
+            this.pushMatrix();
+            this.translate(pt.x, 0.1, pt.z);
+            this.controlPointMarker.display();
+            this.popMatrix();
+        }
+
+        this.gl.enable(this.gl.CULL_FACE);
     }
 
     displayTerrain() {
@@ -663,12 +793,36 @@ export class MyScene extends CGFscene {
 
     displaySun() {
         this.pushMatrix();
-        this.translate(
-            this.sunPosition[0],
-            this.sunPosition[1],
-            this.sunPosition[2]
-        );
+        this.translate(this.sunPosition[0], this.sunPosition[1], this.sunPosition[2]);
         this.sun.display();
         this.popMatrix();
+    }
+
+    displayFlowers() {
+        for (const item of this.flowers) {
+            this.pushMatrix();
+            this.translate(item.x, 0, item.z);
+            this.rotate(item.rotY, 0, 1, 0);
+            item.flower.display();
+            this.popMatrix();
+        }
+    }
+
+    displayGrass() {
+        const now = performance.now() / 1000.0;
+        this.setActiveShader(this.grassShader);
+        this.grassShader.setUniformsValues({ uTime: now });
+        this.gl.disable(this.gl.CULL_FACE);
+
+        for (const item of this.grassPatches) {
+            this.grassShader.setUniformsValues({ uIsDead: item.isDead ? 1.0 : 0.0 });
+            this.pushMatrix();
+            this.translate(item.x, 0, item.z);
+            item.patch.display();
+            this.popMatrix();
+        }
+
+        this.gl.enable(this.gl.CULL_FACE);
+        this.setActiveShader(this.defaultShader);
     }
 }

@@ -17,7 +17,6 @@ const CLOUD_TEXTURE_PATH = 'textures/clouds.png';
 const TOP_TERRAIN_TEXTURE_PATH = 'textures/terrain_color.png';
 const TOP_TERRAIN_HEIGHT_MAP_PATH = 'textures/terrain_height.png';
 const UNDERSIDE_TEXTURE_PATH = 'textures/ground_bottom.svg';
-const UNDERSIDE_HEIGHT_MAP_PATH = 'textures/Mountain%20Range%208k%20Height%20Map/Mountain%20Range%20Height%20Map%20PNG.png';
 const ROCK_TEXTURE_SETS = [
     {
         diffuse: 'textures/rock_elem/mossy_rock_diff_4k.jpg',
@@ -102,7 +101,6 @@ export class MyScene extends CGFscene {
 
         this.panoramaSize = 100;
         this.terrainHeightScale = 25;
-        this.undersideHeightScale = 0;
         this.sunSize = 10;
         this.sunAngle = 25;
         this.sunPosition = vec3.create();
@@ -625,14 +623,6 @@ export class MyScene extends CGFscene {
         this.updateSunPosition();
     }
 
-    updateUndersideHeight() {
-        this.undersideHeightScale = Math.max(0, this.undersideHeightScale);
-
-        if (this.terrain) {
-            this.terrain.setUndersideHeightScale(this.undersideHeightScale);
-        }
-    }
-
     updateSunSize() {
         this.sunSize = Math.max(1, this.sunSize);
         this.sun = new MySun(this, this.sunSize, 48, 64);
@@ -677,9 +667,7 @@ export class MyScene extends CGFscene {
             TERRAIN_DIVISIONS,
             TOP_TERRAIN_HEIGHT_MAP_PATH,
             this.terrainHeightScale,
-            this.panoramaSize,
-            UNDERSIDE_HEIGHT_MAP_PATH,
-            this.undersideHeightScale
+            this.panoramaSize
         );
 
         terrain.onHeightDataChanged = () => this.updateTerrainBoundObjects();

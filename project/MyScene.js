@@ -435,13 +435,11 @@ export class MyScene extends CGFscene {
     }
 
     displayFences() {
-        // Base center matching your barn translations exactly
         let barnX = -78;
         let barnY = 1.3; 
         let barnZ = 40;
 
         // LEFT SIDE FENCE LINE 
-        // Adjust the start/end offsets depending on how wide your barn is
         for (let zOffset = -6; zOffset <= 3; zOffset += 2) {
             this.pushMatrix();
             this.translate(barnX - 8, barnY - 1.3, barnZ + zOffset); 

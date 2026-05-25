@@ -308,7 +308,7 @@ export class MyWagon extends CGFobject {
         }
 
         // WHEELS OF THE WAGON
-        // Front Left Wheel
+        // FRONT LEFT WHEEL
         this.scene.pushMatrix();
         this.scene.translate(-1.7, -0.5, 2);
         this.scene.rotate(this.frontWheelSteer, 0, 1, 0);
@@ -317,7 +317,7 @@ export class MyWagon extends CGFobject {
         this.drawWheel();
         this.scene.popMatrix();
 
-        // Front Right Wheel
+        // FRONT RIGHT WHEEL
         this.scene.pushMatrix();
         this.scene.translate(1.7, -0.5, 2);
         this.scene.rotate(this.frontWheelSteer, 0, 1, 0);
@@ -326,7 +326,7 @@ export class MyWagon extends CGFobject {
         this.drawWheel();
         this.scene.popMatrix();
 
-        // Back Left Wheel
+        // BACK LEFT WHEEL
         this.scene.pushMatrix();
         this.scene.translate(-1.7, -0.5, -2); 
         this.scene.rotate(Math.PI / 2, 0, 1, 0);
@@ -334,7 +334,7 @@ export class MyWagon extends CGFobject {
         this.drawWheel();
         this.scene.popMatrix();
 
-        // Back Right Wheel
+        // BBACK RIGHT WHEEL
         this.scene.pushMatrix();
         this.scene.translate(1.7, -0.5, -2);
         this.scene.rotate(-Math.PI / 2, 0, 1, 0);

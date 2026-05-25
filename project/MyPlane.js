@@ -123,6 +123,26 @@ export class MyPlane extends CGFobject {
         return this.getHeightAt(u, v);
     }
 
+    getNormalAtWorld(x, z) {
+        const step = this.size / this.divisions;
+        const left = this.getHeightAtWorld(x - step, z);
+        const right = this.getHeightAtWorld(x + step, z);
+        const down = this.getHeightAtWorld(x, z - step);
+        const up = this.getHeightAtWorld(x, z + step);
+        const dx = (right - left) / (2 * step);
+        const dz = (up - down) / (2 * step);
+        const nx = -dx;
+        const ny = 1;
+        const nz = -dz;
+        const length = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+
+        return {
+            x: nx / length,
+            y: ny / length,
+            z: nz / length
+        };
+    }
+
     getUndersideHeightAt(u, v) {
         const normalizedHeight = this.getNormalizedHeightAt(u, v, this.undersideHeightData);
 

@@ -75,6 +75,25 @@ export class MyInterface extends CGFinterface {
         folder.add(this.scene, 'showTerrain')
             .name('Terrain');
 
+        folder.add(this.scene, 'showRocks')
+            .name('Rocks');
+
+        folder.add(this.scene, 'rockCount', 0, 220, 1)
+            .name('Rock count')
+            .onChange(() => this.scene.regenerateRocks());
+
+        folder.add(this.scene, 'rockSeed', 1, 999, 1)
+            .name('Rock seed')
+            .onChange(() => this.scene.regenerateRocks());
+
+        folder.add(this.scene, 'rockMinScale', 0.2, 2)
+            .name('Rock min size')
+            .onChange(() => this.scene.regenerateRocks());
+
+        folder.add(this.scene, 'rockMaxScale', 0.5, 5)
+            .name('Rock max size')
+            .onChange(() => this.scene.regenerateRocks());
+
         folder.add(this.scene, 'displayTexturedClouds')
             .name('Textured clouds');
 

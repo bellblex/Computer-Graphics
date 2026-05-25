@@ -2,6 +2,7 @@ import { CGFscene, CGFcamera, CGFaxis, CGFappearance, CGFtexture, CGFshader } fr
 import { MySun } from './MySun.js';
 import { MyHalfSphere } from './MyHalfSphere.js';
 import { MyPlane } from './MyPlane.js';
+import { MyRock } from './MyRock.js';
 
 const DEG_TO_RAD = Math.PI / 180;
 
@@ -11,12 +12,32 @@ const TOP_TERRAIN_TEXTURE_PATH = 'textures/terrain_color.png';
 const TOP_TERRAIN_HEIGHT_MAP_PATH = 'textures/terrain_height.png';
 const UNDERSIDE_TEXTURE_PATH = 'textures/ground_bottom.svg';
 const UNDERSIDE_HEIGHT_MAP_PATH = 'textures/Mountain%20Range%208k%20Height%20Map/Mountain%20Range%20Height%20Map%20PNG.png';
+const ROCK_TEXTURE_SETS = [
+    {
+        diffuse: 'textures/rock_elem/mossy_rock_diff_4k.jpg',
+        height: 'textures/rock_elem/mossy_rock_disp_4k.png'
+    },
+    {
+        diffuse: 'textures/rock_elem2/rocks_ground_06_diff_4k.jpg',
+        height: 'textures/rock_elem2/rocks_ground_06_disp_4k.png'
+    }
+];
 
 const TERRAIN_DIVISIONS = 160;
 const CAMERA_TERRAIN_CLEARANCE = 2.5;
+const ROCK_VARIANT_COUNT = 10;
 
 function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
+}
+
+function createRandom(seed) {
+    let state = seed >>> 0;
+
+    return function random() {
+        state = (state * 1664525 + 1013904223) >>> 0;
+        return state / 4294967296;
+    };
 }
 
 export class MyScene extends CGFscene {
@@ -63,6 +84,11 @@ export class MyScene extends CGFscene {
         this.cloudEdgeSoftness = 1.5;
         this.cloudSeparation = 1;
         this.cloudIntensityVariation = 1.5;
+        this.showRocks = true;
+        this.rockCount = 65;
+        this.rockSeed = 37;
+        this.rockMinScale = 0.35;
+        this.rockMaxScale = 1.55;
 
         this.cameraView = 'Orbit';
         this.groundYaw = 0;
@@ -105,6 +131,8 @@ export class MyScene extends CGFscene {
         this.sun = new MySun(this, this.sunSize, 48, 64);
         this.updateDomes();
         this.terrain = this.createTerrain();
+        this.rockVariants = this.createRockVariants();
+        this.generateRocks();
     }
 
     initTextures() {
@@ -112,7 +140,8 @@ export class MyScene extends CGFscene {
             sky: new CGFtexture(this, SKY_TEXTURE_PATH),
             clouds: new CGFtexture(this, CLOUD_TEXTURE_PATH),
             terrainTop: new CGFtexture(this, TOP_TERRAIN_TEXTURE_PATH),
-            terrainUnderside: new CGFtexture(this, UNDERSIDE_TEXTURE_PATH)
+            terrainUnderside: new CGFtexture(this, UNDERSIDE_TEXTURE_PATH),
+            rocks: ROCK_TEXTURE_SETS.map((textureSet) => new CGFtexture(this, textureSet.diffuse))
         };
     }
 
@@ -157,7 +186,17 @@ export class MyScene extends CGFscene {
                 texture: this.textures.terrainUnderside,
                 wrapS: 'CLAMP_TO_EDGE',
                 wrapT: 'CLAMP_TO_EDGE'
-            })
+            }),
+            rocks: this.textures.rocks.map((texture, index) => this.createMaterial({
+                ambient: index === 2 ? [0.50, 0.56, 0.42, 1] : [0.52, 0.50, 0.46, 1],
+                diffuse: index === 1 ? [0.95, 0.91, 0.84, 1] : [0.82, 0.79, 0.70, 1],
+                specular: [0.035, 0.035, 0.03, 1],
+                emission: [0.045, 0.04, 0.032, 1],
+                shininess: 5,
+                texture,
+                wrapS: 'REPEAT',
+                wrapT: 'REPEAT'
+            }))
         };
     }
 
@@ -330,6 +369,7 @@ export class MyScene extends CGFscene {
 
         this.updateDomes();
         this.updateTerrainSize();
+        this.generateRocks();
 
         this.setCameraView(this.cameraView);
         this.updateSunPosition();
@@ -407,6 +447,56 @@ export class MyScene extends CGFscene {
         );
     }
 
+    createRockVariants() {
+        const variants = [];
+
+        for (let i = 0; i < ROCK_VARIANT_COUNT; i++) {
+            const textureSetIndex = i % ROCK_TEXTURE_SETS.length;
+            const textureSet = ROCK_TEXTURE_SETS[textureSetIndex];
+
+            variants.push({
+                mesh: new MyRock(this, 500 + i * 97, 18, 10, textureSet.height, 0.34),
+                materialIndex: textureSetIndex
+            });
+        }
+
+        return variants;
+    }
+
+    regenerateRocks() {
+        this.rockCount = Math.max(0, Math.round(this.rockCount));
+        this.rockSeed = Math.max(1, Math.round(this.rockSeed));
+        this.rockMinScale = Math.max(0.1, this.rockMinScale);
+        this.rockMaxScale = Math.max(this.rockMinScale, this.rockMaxScale);
+        this.generateRocks();
+    }
+
+    generateRocks() {
+        const random = createRandom(this.rockSeed);
+        const radius = this.panoramaSize * 0.93;
+        const centerGap = this.panoramaSize * 0.08;
+
+        this.rocks = [];
+
+        for (let i = 0; i < this.rockCount; i++) {
+            const angle = random() * Math.PI * 2;
+            const distance = centerGap + Math.sqrt(random()) * (radius - centerGap);
+            const baseScale = this.rockMinScale + random() * (this.rockMaxScale - this.rockMinScale);
+
+            this.rocks.push({
+                x: Math.cos(angle) * distance,
+                z: Math.sin(angle) * distance,
+                rotation: random() * Math.PI * 2,
+                tiltX: (random() - 0.5) * 0.08,
+                tiltZ: (random() - 0.5) * 0.08,
+                scaleX: baseScale * (0.65 + random() * 0.65),
+                scaleY: baseScale * (0.42 + random() * 0.58),
+                scaleZ: baseScale * (0.62 + random() * 0.70),
+                variantIndex: Math.floor(random() * this.rockVariants.length)
+            });
+        }
+    }
+
     display() {
         this.gl.viewport(0, 0, this.gl.canvas.width, this.gl.canvas.height);
         this.gl.clear(this.gl.COLOR_BUFFER_BIT | this.gl.DEPTH_BUFFER_BIT);
@@ -423,6 +513,7 @@ export class MyScene extends CGFscene {
 
         this.displaySky();
         this.displayTerrain();
+        this.displayRocks();
         this.displaySun();
         this.displayCloudVolume();
     }
@@ -530,6 +621,44 @@ export class MyScene extends CGFscene {
             this.gl.enable(this.gl.BLEND);
         }
         this.popMatrix();
+    }
+
+    displayRocks() {
+        if (!this.showRocks || !this.showTerrain || !this.terrain || !this.rocks) {
+            return;
+        }
+
+        const wasBlending = this.gl.isEnabled(this.gl.BLEND);
+        const wasCulling = this.gl.isEnabled(this.gl.CULL_FACE);
+        this.gl.disable(this.gl.BLEND);
+        this.gl.disable(this.gl.CULL_FACE);
+
+        try {
+            for (const rock of this.rocks) {
+                const variant = this.rockVariants[rock.variantIndex];
+                const material = this.materials.rocks[variant.materialIndex] || this.materials.rocks[0];
+                const y = this.terrain.getHeightAtWorld(rock.x, rock.z);
+
+                this.pushMatrix();
+                this.translate(rock.x, y + Math.max(0.12, rock.scaleY * 0.30), rock.z);
+                this.rotate(rock.rotation, 0, 1, 0);
+                this.rotate(rock.tiltX, 1, 0, 0);
+                this.rotate(rock.tiltZ, 0, 0, 1);
+                this.scale(rock.scaleX, rock.scaleY, rock.scaleZ);
+                material.apply();
+                variant.mesh.display();
+                this.popMatrix();
+            }
+        }
+        finally {
+            if (wasBlending) {
+                this.gl.enable(this.gl.BLEND);
+            }
+
+            if (wasCulling) {
+                this.gl.enable(this.gl.CULL_FACE);
+            }
+        }
     }
 
     displaySun() {

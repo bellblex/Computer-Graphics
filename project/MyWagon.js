@@ -1,6 +1,7 @@
 import { CGFobject, CGFappearance, CGFshader } from "../lib/CGF.js";
 import { MyUnitCubeQuad } from "../tp4/MyUnitCubeQuad.js";
 import { MyCylinder } from "../tp3/MyCylinder.js";
+import { MyHorse } from "./MyHorse.js";
 
 
 export class MyWagon extends CGFobject {
@@ -54,6 +55,8 @@ export class MyWagon extends CGFobject {
 
         this.prevLpressed = false;
         this.prevPpressed = false;
+
+        this.horse = new MyHorse(scene);
     }
     
 
@@ -340,6 +343,22 @@ export class MyWagon extends CGFobject {
         this.scene.rotate(-Math.PI / 2, 0, 1, 0);
         this.scene.rotate(-this.wheelRoll, 0, 0, 1);
         this.drawWheel();
+        this.scene.popMatrix();
+
+        // HORSE 1 
+        this.scene.pushMatrix();
+        this.scene.translate(-1.5, -2, 6);  
+        this.scene.rotate(0, 0, 1, 0);  
+        this.scene.scale(0.15, 0.15, 0.15);
+        this.horse.display();
+        this.scene.popMatrix();
+
+        // HORSE 2 
+        this.scene.pushMatrix();
+        this.scene.translate(1.5, -2, 6);   
+        this.scene.rotate(0, 0, 1, 0); 
+        this.scene.scale(0.15, 0.15, 0.15);
+        this.horse.display();
         this.scene.popMatrix();
 
         this.scene.gl.enable(this.scene.gl.CULL_FACE);

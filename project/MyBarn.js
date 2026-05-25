@@ -1,20 +1,13 @@
 import { CGFobject, CGFappearance } from "../lib/CGF.js";
 import { MyUnitCubeQuad } from "../tp4/MyUnitCubeQuad.js";
 import { MyCylinder } from "../tp3/MyCylinder.js";
-import { MyCone } from "../tp3/MyCone.js";
-import { MyHalfCylinder } from "./MyHalfCylinder.js";
-import { MyHalfCylinderCap } from "./MyHalfCylinderCap.js";
 
 export class MyBarn extends CGFobject {
     constructor(scene) {
         super(scene);
         
-        // Initialize your available primitive components
         this.cube = new MyUnitCubeQuad(this.scene);
-        this.cylinder = new MyCylinder(this.scene, 12, 1); // 12 slices, 1 stack
-        this.cone = new MyCone(this.scene, 12, 1);
-        this.halfCylinder = new MyHalfCylinder(this.scene, 12, 1);
-        this.roofCap = new MyHalfCylinderCap(this.scene, 12);
+        this.cylinder = new MyCylinder(this.scene, 12, 1); 
         
         this.posX = 0;
         this.posY = 0;
@@ -120,28 +113,26 @@ export class MyBarn extends CGFobject {
         this.barnWood.apply();
 
         const wallW = 8.8;
-        const tilesW = 8; // Matches the 8 horizontal columns from drawWalls()
+        const tilesW = 8; 
         const tileW = wallW / tilesW;
         
-        const a = 4.4; // Roof horizontal radius
-        const b = 2.2; // Roof vertical height cap
+        const a = 4.4; 
+        const b = 2.2;
 
         for (let i = 0; i < tilesW; i++) {
-            // Calculate the exact center X position for this vertical column
             let x = -wallW/2 + tileW/2 + i * tileW;
             
-            // Ellipse formula: Calculates the roof height at this specific X coordinate
             let h = b * Math.sqrt(1 - Math.pow(x / a, 2));
-            if (isNaN(h)) h = 0; // Guard against boundary rounding errors
+            if (isNaN(h)) h = 0; 
 
-            // FRONT CAP (Placed perfectly flush at z = 3.3)
+            // FRONT CAP 
             this.scene.pushMatrix();
             this.scene.translate(x, 3 + h/2, 3.3);
-            this.scene.scale(tileW, h, 0.25); // 0.25 matches your wall thickness
+            this.scene.scale(tileW, h, 0.25); 
             this.cube.display();
             this.scene.popMatrix();
 
-            // BACK CAP (Placed perfectly flush at z = -3.3)
+            // BACK CAP 
             this.scene.pushMatrix();
             this.scene.translate(x, 3 + h/2, -3.3);
             this.scene.scale(tileW, h, 0.25);
@@ -153,34 +144,33 @@ export class MyBarn extends CGFobject {
     drawDoor() {
         this.barnDoor.apply();
 
-        const doorW = 2.0;  // Width of the front door
-        const doorH = 2.2;  // Height of the front door
-        const wallD = 6.6;  // Depth of the barn
+        const doorW = 2.0;  
+        const doorH = 2.2;  
+        const wallD = 6.6;  
 
         this.scene.pushMatrix();
-        // Placed right at ground level (doorH / 2), centered on X, and shifted slightly forward from the wall
         this.scene.translate(0, doorH / 2, (wallD / 2) + 0.13);
-        this.scene.scale(doorW, doorH, 0.05); // A thin profile cube acting as the panel door
+        this.scene.scale(doorW, doorH, 0.05);
         this.cube.display();
         this.scene.popMatrix();
     }
 
     drawWindows() {
-        this.windowGlass.apply(); // Reusing the white window/door panel texture
+        this.windowGlass.apply(); 
 
         const windowSize = 1.8; 
         const windowY = 3.4;    
         const wallD = 6.6;      
         const offsetFromCenter = 2.5; 
 
-        // Left Window
+        // LEFT WINDOW 
         this.scene.pushMatrix();
         this.scene.translate(-offsetFromCenter, windowY, (wallD / 2) + 0.13);
         this.scene.scale(windowSize, windowSize, 0.05);
         this.cube.display();
         this.scene.popMatrix();
 
-        // Right Window
+        // RIGHT WINDOW 
         this.scene.pushMatrix();
         this.scene.translate(offsetFromCenter, windowY, (wallD / 2) + 0.13);
         this.scene.scale(windowSize, windowSize, 0.05);

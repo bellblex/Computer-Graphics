@@ -6,7 +6,6 @@ export class MyFence extends CGFobject {
         super(scene);
         this.cube = new MyUnitCubeQuad(scene);
 
-        // Wood appearance for the fence
         this.fenceMaterial = new CGFappearance(this.scene);
         this.fenceMaterial.setAmbient(0.4, 0.2, 0.1, 1.0);
         this.fenceMaterial.setDiffuse(0.6, 0.3, 0.15, 1.0);
@@ -20,28 +19,28 @@ export class MyFence extends CGFobject {
     display() {
         this.fenceMaterial.apply();
 
-        // --- LEFT POST ---
+        // LEFT POST 
         this.scene.pushMatrix();
         this.scene.translate(-1.0, 0.5, 0); 
         this.scene.scale(0.15, 1.0, 0.15);  
         this.cube.display();
         this.scene.popMatrix();
 
-        // --- RIGHT POST ---
+        // RIGHT POST 
         this.scene.pushMatrix();
         this.scene.translate(1.0, 0.5, 0);
         this.scene.scale(0.15, 1.0, 0.15);
         this.cube.display();
         this.scene.popMatrix();
 
-        // --- TOP RAIL ---
+        // TOP RAIL 
         this.scene.pushMatrix();
         this.scene.translate(0, 0.75, 0);
         this.scene.scale(2.0, 0.1, 0.05);   
         this.cube.display();
         this.scene.popMatrix();
 
-        // --- BOTTOM RAIL ---
+        // BOTTOM RAIL 
         this.scene.pushMatrix();
         this.scene.translate(0, 0.35, 0);
         this.scene.scale(2.0, 0.1, 0.05);

@@ -59,6 +59,9 @@ export class MyPlane extends CGFobject {
             };
 
             this.initBuffers();
+            if (typeof this.onHeightDataChanged === 'function') {
+                this.onHeightDataChanged(targetProperty);
+            }
         };
         image.onerror = () => {
             console.warn(`Could not load height map: ${path}`);

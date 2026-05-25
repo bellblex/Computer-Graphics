@@ -29,6 +29,9 @@ const ROCK_TEXTURE_SETS = [
 const TERRAIN_DIVISIONS = 160;
 const CAMERA_TERRAIN_CLEARANCE = 2.5;
 const ROCK_VARIANT_COUNT = 10;
+const PATH_HEIGHT_OFFSET = 0.08;
+const PLANT_HEIGHT_OFFSET = 0.03;
+const CONTROL_POINT_HEIGHT_OFFSET = 0.12;
 
 function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
@@ -142,6 +145,7 @@ export class MyScene extends CGFscene {
         this.sun = new MySun(this, this.sunSize, 48, 64);
         this.updateDomes();
         this.terrain = this.createTerrain();
+        this.updateTerrainBoundObjects();
         this.rockVariants = this.createRockVariants();
         this.generateRocks();
     }
@@ -202,6 +206,21 @@ export class MyScene extends CGFscene {
 
     initPath() {
         this.path = new MyPath(this, PATH_CONTROL_POINTS, 4.0, 24);
+    }
+
+    getTerrainHeightAt(x, z) {
+        return this.terrain
+            ? this.terrain.getHeightAtWorld(x, z)
+            : 0;
+    }
+
+    updateTerrainBoundObjects() {
+        if (this.path) {
+            this.path.setHeightProvider(
+                (x, z) => this.getTerrainHeightAt(x, z),
+                PATH_HEIGHT_OFFSET
+            );
+        }
     }
 
     isOnPath(x, z, buffer = 0) {
@@ -502,6 +521,7 @@ export class MyScene extends CGFscene {
 
         if (this.terrain) {
             this.terrain.setHeightScale(this.terrainHeightScale);
+            this.updateTerrainBoundObjects();
         }
 
         this.updateDomes();
@@ -546,14 +566,16 @@ export class MyScene extends CGFscene {
         if (this.terrain) {
             this.terrain.setSize(this.panoramaSize * 2);
             this.terrain.setCircularRadius(this.panoramaSize);
+            this.updateTerrainBoundObjects();
             return;
         }
 
         this.terrain = this.createTerrain();
+        this.updateTerrainBoundObjects();
     }
 
     createTerrain() {
-        return new MyPlane(
+        const terrain = new MyPlane(
             this,
             this.panoramaSize * 2,
             TERRAIN_DIVISIONS,
@@ -563,6 +585,10 @@ export class MyScene extends CGFscene {
             UNDERSIDE_HEIGHT_MAP_PATH,
             this.undersideHeightScale
         );
+
+        terrain.onHeightDataChanged = () => this.updateTerrainBoundObjects();
+
+        return terrain;
     }
 
     createRockVariants() {
@@ -726,8 +752,10 @@ export class MyScene extends CGFscene {
 
         this.materials.controlPoint.apply();
         for (const pt of PATH_CONTROL_POINTS) {
+            const y = this.getTerrainHeightAt(pt.x, pt.z) + CONTROL_POINT_HEIGHT_OFFSET;
+
             this.pushMatrix();
-            this.translate(pt.x, 0.1, pt.z);
+            this.translate(pt.x, y, pt.z);
             this.controlPointMarker.display();
             this.popMatrix();
         }
@@ -800,8 +828,10 @@ export class MyScene extends CGFscene {
 
     displayFlowers() {
         for (const item of this.flowers) {
+            const y = this.getTerrainHeightAt(item.x, item.z) + PLANT_HEIGHT_OFFSET;
+
             this.pushMatrix();
-            this.translate(item.x, 0, item.z);
+            this.translate(item.x, y, item.z);
             this.rotate(item.rotY, 0, 1, 0);
             item.flower.display();
             this.popMatrix();
@@ -816,8 +846,10 @@ export class MyScene extends CGFscene {
 
         for (const item of this.grassPatches) {
             this.grassShader.setUniformsValues({ uIsDead: item.isDead ? 1.0 : 0.0 });
+            const y = this.getTerrainHeightAt(item.x, item.z) + PLANT_HEIGHT_OFFSET;
+
             this.pushMatrix();
-            this.translate(item.x, 0, item.z);
+            this.translate(item.x, y, item.z);
             item.patch.display();
             this.popMatrix();
         }

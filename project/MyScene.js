@@ -5,6 +5,7 @@ import { MyPlane } from './MyPlane.js';
 import { MyWagon } from './MyWagon.js';
 import { MyBarn } from './MyBarn.js';
 import { MyHale } from './MyHale.js';
+import { MyFence } from './MyFence.js';
 
 const DEG_TO_RAD = Math.PI / 180;
 const GROUND_TEXTURE_PATH = 'textures/terrain_color.png';
@@ -96,6 +97,7 @@ export class MyScene extends CGFscene {
         this.ground = new MyPlane(this, this.panoramaSize * 2, 160, GROUND_HEIGHT_MAP_PATH, this.terrainHeightScale);
         this.wagon = new MyWagon(this);
         this.barn = new MyBarn(this);
+        this.fence = new MyFence(this);
         this.hale = [];
         const numHales = 15;
         for (let i = 0; i < numHales; i++) {
@@ -361,6 +363,7 @@ export class MyScene extends CGFscene {
         this.displayWagon();
         this.displayBarn();
         this.displayHales();
+        this.displayFences();
     }
 
     displaySky() {
@@ -427,6 +430,40 @@ export class MyScene extends CGFscene {
             this.pushMatrix();
             this.translate(haleData.x, -2, haleData.z);
             haleData.obj.display();
+            this.popMatrix();
+        }
+    }
+
+    displayFences() {
+        // Base center matching your barn translations exactly
+        let barnX = -78;
+        let barnY = 1.3; 
+        let barnZ = 40;
+
+        // LEFT SIDE FENCE LINE 
+        // Adjust the start/end offsets depending on how wide your barn is
+        for (let zOffset = -6; zOffset <= 3; zOffset += 2) {
+            this.pushMatrix();
+            this.translate(barnX - 8, barnY - 1.3, barnZ + zOffset); 
+            this.rotate(Math.PI / 2, 0, 1, 0); 
+            this.fence.display();
+            this.popMatrix();
+        }
+
+        // RIGHT SIDE FENCE LINE 
+        for (let zOffset = -6; zOffset <= 3; zOffset += 2) {
+            this.pushMatrix();
+            this.translate(barnX + 8, barnY - 1.3, barnZ + zOffset);
+            this.rotate(Math.PI / 2, 0, 1, 0);
+            this.fence.display();
+            this.popMatrix();
+        }
+
+        // FRONT FENCE 
+        for (let xOffset = -10.5; xOffset <= 3; xOffset += 2) {
+            this.pushMatrix();
+            this.translate(barnX + xOffset + 4.5, barnY - 1.3, barnZ + 4);
+            this.fence.display();
             this.popMatrix();
         }
     }

@@ -79,7 +79,7 @@ export class MyInterface extends CGFinterface {
             .name('Rocks');
 
         folder.add(this.scene, 'rockCount', 0, 220, 1)
-            .name('Rock count')
+            .name('Rock density')
             .onChange(() => this.scene.regenerateRocks());
 
         folder.add(this.scene, 'rockSeed', 1, 999, 1)

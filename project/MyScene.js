@@ -32,6 +32,12 @@ const ROCK_VARIANT_COUNT = 10;
 const PATH_HEIGHT_OFFSET = 0.08;
 const PLANT_HEIGHT_OFFSET = 0.03;
 const CONTROL_POINT_HEIGHT_OFFSET = 0.12;
+const REFERENCE_PANORAMA_SIZE = 100;
+const BASE_FLOWER_COUNT = 130;
+const BASE_GRASS_PATCH_COUNT = 140;
+const MAX_FLOWER_COUNT = 620;
+const MAX_GRASS_PATCH_COUNT = 620;
+const MAX_ROCK_COUNT = 420;
 
 function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
@@ -173,7 +179,7 @@ export class MyScene extends CGFscene {
         ];
 
         this.flowers = [];
-        const N = 130;
+        const N = this.getScaledElementCount(BASE_FLOWER_COUNT, MAX_FLOWER_COUNT);
         for (let i = 0; i < N; i++) {
             const t0 = this.randHash(i, 10);
             const t1 = this.randHash(i, 11);
@@ -182,7 +188,9 @@ export class MyScene extends CGFscene {
             const t4 = this.randHash(i, 14);
 
             const angle  = t0 * 2 * Math.PI;
-            const radius = 3 + t1 * this.panoramaSize * 0.82;
+            const minRadius = 3;
+            const maxRadius = this.panoramaSize * 0.82;
+            const radius = minRadius + Math.sqrt(t1) * (maxRadius - minRadius);
             const x = radius * Math.cos(angle);
             const z = radius * Math.sin(angle);
 
@@ -223,6 +231,15 @@ export class MyScene extends CGFscene {
         }
     }
 
+    getPanoramaAreaScale() {
+        const radiusScale = this.panoramaSize / REFERENCE_PANORAMA_SIZE;
+        return radiusScale * radiusScale;
+    }
+
+    getScaledElementCount(baseCount, maxCount) {
+        return Math.min(maxCount, Math.max(0, Math.round(baseCount * this.getPanoramaAreaScale())));
+    }
+
     isOnPath(x, z, buffer = 0) {
         const threshold = 2.0 + buffer;
         const thrSq = threshold * threshold;
@@ -236,7 +253,7 @@ export class MyScene extends CGFscene {
 
     initGrass() {
         this.grassPatches = [];
-        const N = 140;
+        const N = this.getScaledElementCount(BASE_GRASS_PATCH_COUNT, MAX_GRASS_PATCH_COUNT);
         for (let i = 0; i < N; i++) {
             const t0 = this.randHash(i, 20);
             const t1 = this.randHash(i, 21);
@@ -244,7 +261,9 @@ export class MyScene extends CGFscene {
             const t3 = this.randHash(i, 23);
 
             const angle  = t0 * 2 * Math.PI;
-            const radius = 2 + t1 * this.panoramaSize * 0.86;
+            const minRadius = 2;
+            const maxRadius = this.panoramaSize * 0.86;
+            const radius = minRadius + Math.sqrt(t1) * (maxRadius - minRadius);
             const spread = 4.5 + t3 * 4.5; 
             const x = radius * Math.cos(angle);
             const z = radius * Math.sin(angle);
@@ -511,6 +530,8 @@ export class MyScene extends CGFscene {
         this.updateDomes();
         this.updateTerrainSize();
         this.generateRocks();
+        this.initFlowers();
+        this.initGrass();
 
         this.setCameraView(this.cameraView);
         this.updateSunPosition();
@@ -619,10 +640,11 @@ export class MyScene extends CGFscene {
         const random = createRandom(this.rockSeed);
         const radius = this.panoramaSize * 0.93;
         const centerGap = this.panoramaSize * 0.08;
+        const rockCount = this.getScaledElementCount(this.rockCount, MAX_ROCK_COUNT);
 
         this.rocks = [];
 
-        for (let i = 0; i < this.rockCount; i++) {
+        for (let i = 0; i < rockCount; i++) {
             const angle = random() * Math.PI * 2;
             const distance = centerGap + Math.sqrt(random()) * (radius - centerGap);
             const baseScale = this.rockMinScale + random() * (this.rockMaxScale - this.rockMinScale);

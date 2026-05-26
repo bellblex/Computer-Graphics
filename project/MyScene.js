@@ -4,7 +4,7 @@ import { MyHalfSphere } from './MyHalfSphere.js';
 import { MyPlane } from './MyPlane.js';
 import { MyFlower } from './MyFlower.js';
 import { MyGrassPatch } from './MyGrassPatch.js';
-import { MyPath, PATH_CONTROL_POINTS } from './MyPath.js';
+import { MyPath, PATH_CONTROL_POINTS, BRANCH_CONTROL_POINTS, BRANCH_AX_CONTROL_POINTS, BRANCH_XY_CONTROL_POINTS, BRANCH_Z_CONTROL_POINTS } from './MyPath.js';
 
 const DEG_TO_RAD = Math.PI / 180;
 const GROUND_TEXTURE_PATH = 'textures/terrain_color.png';
@@ -110,7 +110,7 @@ export class MyScene extends CGFscene {
         ];
 
         this.flowers = [];
-        const N = 130;
+        const N = 500;
         for (let i = 0; i < N; i++) {
             const t0 = this.randHash(i, 10);
             const t1 = this.randHash(i, 11);
@@ -129,8 +129,8 @@ export class MyScene extends CGFscene {
 
             this.flowers.push({
                 flower: new MyFlower(this, {
-                    stemHeight: 0.8 + t2 * 1.2,
-                    scale:      0.9 + t3 * 1.2, 
+                    stemHeight: 0.4 + t2 * 0.6,
+                    scale:      0.30 + t3 * 0.45,
                     petalCount: 5 + Math.floor(t4 * 4),
                     petalColor:  col.petal,
                     centerColor: col.center,
@@ -142,23 +142,37 @@ export class MyScene extends CGFscene {
     }
 
     initPath() {
-        this.path = new MyPath(this, PATH_CONTROL_POINTS, 4.0, 24);
+        this.path          = new MyPath(this, PATH_CONTROL_POINTS,      5.5, 24, true,  0.10);
+        this.pathBranch    = new MyPath(this, BRANCH_CONTROL_POINTS,    5.5, 24, false, 0.06);
+        this.pathBranchAX  = new MyPath(this, BRANCH_AX_CONTROL_POINTS, 5.5, 24, false, 0.03);
+        this.pathBranchXY  = new MyPath(this, BRANCH_XY_CONTROL_POINTS, 5.5, 24, false, 0.03);
+        this.pathBranchZ   = new MyPath(this, BRANCH_Z_CONTROL_POINTS,  5.5, 24, false, 0.03);
+        
     }
 
     isOnPath(x, z, buffer = 0) {
-        const threshold = 2.0 + buffer;
+        const threshold = 2.75 + buffer;
         const thrSq = threshold * threshold;
-        for (const pt of this.path.centerline) {
-            const dx = x - pt.x;
-            const dz = z - pt.z;
-            if (dx * dx + dz * dz < thrSq) return true;
+        const centerlines = [
+            this.path.centerline,
+            this.pathBranch.centerline,
+            this.pathBranchAX.centerline,
+            this.pathBranchXY.centerline,
+            this.pathBranchZ.centerline,
+        ];
+        for (const centerline of centerlines) {
+            for (const pt of centerline) {
+                const dx = x - pt.x;
+                const dz = z - pt.z;
+                if (dx * dx + dz * dz < thrSq) return true;
+            }
         }
         return false;
     }
 
     initGrass() {
         this.grassPatches = [];
-        const N = 140;
+        const N = 3000;
         for (let i = 0; i < N; i++) {
             const t0 = this.randHash(i, 20);
             const t1 = this.randHash(i, 21);
@@ -167,19 +181,19 @@ export class MyScene extends CGFscene {
 
             const angle  = t0 * 2 * Math.PI;
             const radius = 2 + t1 * this.panoramaSize * 0.86;
-            const spread = 4.5 + t3 * 4.5; 
+            const spread = 2.25 + t3 * 2.25;
             const x = radius * Math.cos(angle);
             const z = radius * Math.sin(angle);
 
             if (this.isOnPath(x, z, spread * 0.5)) continue;
 
-            const isDead = t2 < 0.22; 
+            const isDead = t2 < 0.22;
 
             this.grassPatches.push({
                 patch: new MyGrassPatch(this, {
-                    bladeCount: 22 + Math.floor(t3 * 16), 
+                    bladeCount: 22 + Math.floor(t3 * 16),
                     spread,
-                    height:  0.70 + t3 * 0.85,            
+                    height:  0.35 + t3 * 0.425,
                     isDead,
                     seed: i * 13,
                 }),
@@ -225,6 +239,15 @@ export class MyScene extends CGFscene {
         this.pathMaterial.setShininess(1);
         this.pathMaterial.setTexture(new CGFtexture(this, 'textures/road.png'));
         this.pathMaterial.setTextureWrap('REPEAT', 'REPEAT');
+
+        this.junctionMaterial = new CGFappearance(this);
+        this.junctionMaterial.setAmbient(1, 1, 1, 1);
+        this.junctionMaterial.setDiffuse(1, 1, 1, 1);
+        this.junctionMaterial.setSpecular(0, 0, 0, 1);
+        this.junctionMaterial.setEmission(0, 0, 0, 1);
+        this.junctionMaterial.setShininess(1);
+        this.junctionMaterial.setTexture(new CGFtexture(this, 'textures/road_junction.png'));
+        this.junctionMaterial.setTextureWrap('REPEAT', 'REPEAT');
 
         this.controlPointMaterial = new CGFappearance(this);
         this.controlPointMaterial.setAmbient(0, 0, 0, 1);
@@ -467,9 +490,21 @@ export class MyScene extends CGFscene {
         this.pushMatrix();
         this.path.display();
         this.popMatrix();
+        this.pushMatrix();
+        this.pathBranch.display();
+        this.popMatrix();
+        this.pushMatrix();
+        this.pathBranchAX.display();
+        this.popMatrix();
+        this.pushMatrix();
+        this.pathBranchXY.display();
+        this.popMatrix();
+        this.pushMatrix();
+        this.pathBranchZ.display();
+        this.popMatrix();
 
         this.controlPointMaterial.apply();
-        for (const pt of PATH_CONTROL_POINTS) {
+        for (const pt of [...PATH_CONTROL_POINTS, { x: -20, z: -10 }]) {
             this.pushMatrix();
             this.translate(pt.x, 0.1, pt.z);
             this.controlPointMarker.display();

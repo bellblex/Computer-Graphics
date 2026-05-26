@@ -39,7 +39,7 @@ export class MyWagon extends CGFobject {
         this.clothMaterial.setTextureWrap('REPEAT', 'REPEAT');
 
         // MOVEMENT STATE 
-        this.position = { x: 0, y: 0, z: 0 };
+        this.position = { x: 0, y: 2.0, z: 0 };
         this.orientation = 0;      
         this.speed = 0;             // CURRENT SPEED
         this.maxSpeed = 5;          // MAX SPEED

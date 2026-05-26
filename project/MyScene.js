@@ -2,6 +2,10 @@ import { CGFscene, CGFcamera, CGFaxis, CGFappearance, CGFtexture, CGFshader } fr
 import { MySun } from './MySun.js';
 import { MyHalfSphere } from './MyHalfSphere.js';
 import { MyPlane } from './MyPlane.js';
+import { MyWagon } from './MyWagon.js';
+import { MyBarn } from './MyBarn.js';
+import { MyHale } from './MyHale.js';
+import { MyFence } from './MyFence.js';
 
 const DEG_TO_RAD = Math.PI / 180;
 const GROUND_TEXTURE_PATH = 'textures/terrain_color.png';
@@ -14,6 +18,7 @@ function clamp(value, min, max) {
 export class MyScene extends CGFscene {
     constructor() {
         super();
+        this.wagonHasHale = false;
     }
 
     init(application) {
@@ -29,6 +34,7 @@ export class MyScene extends CGFscene {
 
         this.setCameraView(this.cameraView);
         this.updateSunPosition();
+        this.setUpdatePeriod(16);
 
         this.axis = new CGFaxis(this);
     }
@@ -48,6 +54,11 @@ export class MyScene extends CGFscene {
         this.groundYaw = 0;
         this.groundPitch = 18;
         this.resetCamera = this.resetCamera.bind(this);
+
+        this.keys = {};
+        this.lastTime = 0;
+        document.addEventListener('keydown', (e) => this.keys[e.code] = true);
+        document.addEventListener('keyup', (e) => this.keys[e.code] = false);
     }
 
     initCamera() {
@@ -84,6 +95,16 @@ export class MyScene extends CGFscene {
         this.sun = new MySun(this, this.sunSize, 48, 64);
         this.updateDomes();
         this.ground = new MyPlane(this, this.panoramaSize * 2, 160, GROUND_HEIGHT_MAP_PATH, this.terrainHeightScale);
+        this.wagon = new MyWagon(this);
+        this.barn = new MyBarn(this);
+        this.fence = new MyFence(this);
+        this.hale = [];
+        const numHales = 15;
+        for (let i = 0; i < numHales; i++) {
+            const x = Math.random() * this.panoramaSize * 0.8 - this.panoramaSize * 0.4;
+            const z = Math.random() * this.panoramaSize * 0.8 - this.panoramaSize * 0.4;
+            this.hale.push({ obj: new MyHale(this), x, z, isPickedUp: false });
+        }
     }
 
     initMaterials() {
@@ -313,6 +334,15 @@ export class MyScene extends CGFscene {
         this.ground = new MyPlane(this, this.panoramaSize * 2, 160, GROUND_HEIGHT_MAP_PATH, this.terrainHeightScale);
     }
 
+    update(t) {
+        const deltaTime = t - this.lastTime;
+        this.lastTime = t;
+
+        if (deltaTime > 200) return;
+
+        this.wagon.update(deltaTime, this.keys, this.hale);
+    }
+
     display() {
         this.gl.viewport(0, 0, this.gl.canvas.width, this.gl.canvas.height);
         this.gl.clear(this.gl.COLOR_BUFFER_BIT | this.gl.DEPTH_BUFFER_BIT);
@@ -330,6 +360,10 @@ export class MyScene extends CGFscene {
         this.displayClouds();
         this.displayGroundPlane();
         this.displaySun();
+        this.displayWagon();
+        this.displayBarn();
+        this.displayHales();
+        this.displayFences();
     }
 
     displaySky() {
@@ -371,5 +405,64 @@ export class MyScene extends CGFscene {
         );
         this.sun.display();
         this.popMatrix();
+    }
+
+    displayWagon() {
+        this.wagon.display();
+    }
+
+    displayBarn() {
+        this.pushMatrix();
+        this.translate(-25, 1.3, 15); 
+        this.scale(1.8, 1.8, 1.8); 
+        this.barn.display();
+        this.barn.posX = -30.0;
+        this.barn.posY = -1.0;
+        this.barn.posZ = 0.0;
+        this.barn.rotationY = Math.PI / 2;
+        this.barn.scaleFactor = 1.5;
+        this.popMatrix();
+    }
+
+    displayHales() {
+        for (const haleData of this.hale) {
+            if (haleData.isPickedUp) continue;
+            this.pushMatrix();
+            this.translate(haleData.x, -2, haleData.z);
+            haleData.obj.display();
+            this.popMatrix();
+        }
+    }
+
+    displayFences() {
+        let barnX = -78;
+        let barnY = 1.3; 
+        let barnZ = 40;
+
+        // LEFT SIDE FENCE LINE 
+        for (let zOffset = -6; zOffset <= 3; zOffset += 2) {
+            this.pushMatrix();
+            this.translate(barnX - 8, barnY - 1.3, barnZ + zOffset); 
+            this.rotate(Math.PI / 2, 0, 1, 0); 
+            this.fence.display();
+            this.popMatrix();
+        }
+
+        // RIGHT SIDE FENCE LINE 
+        for (let zOffset = -6; zOffset <= 3; zOffset += 2) {
+            this.pushMatrix();
+            this.translate(barnX + 8, barnY - 1.3, barnZ + zOffset);
+            this.rotate(Math.PI / 2, 0, 1, 0);
+            this.fence.display();
+            this.popMatrix();
+        }
+
+        // FRONT FENCE 
+        for (let xOffset = -10.5; xOffset <= 3; xOffset += 2) {
+            this.pushMatrix();
+            this.translate(barnX + xOffset + 4.5, barnY - 1.3, barnZ + 4);
+            this.fence.display();
+            this.popMatrix();
+        }
     }
 }

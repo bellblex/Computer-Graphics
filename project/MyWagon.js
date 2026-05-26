@@ -300,6 +300,7 @@ export class MyWagon extends CGFobject {
         this.drawSeat();
         this.drawTongue();
 
+        // CARRIED HALES 
         const cols = 3;   
         const rows = 5;   
         const haleSpacingX = 0.1;  
@@ -317,7 +318,7 @@ export class MyWagon extends CGFobject {
 
             this.scene.pushMatrix();
             this.scene.translate(x, y, z);
-            this.carriedHale[i].obj.display();
+            this.carriedHale[i].obj.display(true);
             this.scene.popMatrix();
         }
 

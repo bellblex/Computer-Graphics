@@ -221,7 +221,7 @@ export class MyWagon extends CGFobject {
         this.scene.popMatrix();
     }
 
-    update(deltaTime, keys, halesArray) {
+    update(deltaTime, keys, halesArray, rocks) {
         const dt = deltaTime / 1000;
 
         // WAGON SPEED
@@ -244,9 +244,6 @@ export class MyWagon extends CGFobject {
         } else {
             this.frontWheelSteer *= 0.85;
         }
-
-        this.position.x += Math.sin(this.orientation) * this.speed * dt;
-        this.position.z += Math.cos(this.orientation) * this.speed * dt;
 
         this.wheelRoll += (this.speed * dt) / 1.5;
 
@@ -282,6 +279,38 @@ export class MyWagon extends CGFobject {
         for (let i = 0; i < this.carriedHale.length; i++) {
             this.carriedHale[i].x = this.position.x;
             this.carriedHale[i].z = this.position.z;
+        }
+
+        const newX = this.position.x + Math.sin(this.orientation) * this.speed * dt;
+        const newZ = this.position.z + Math.cos(this.orientation) * this.speed * dt;
+
+        // Check rock collisions
+        let colliding = false;
+        const wagonRadius = 3.0;
+
+        if (rocks) {
+            for (let rock of rocks) {
+                const rockRadius = Math.max(rock.scaleX, rock.scaleZ) * 0.8;
+                const dx = newX - rock.x;
+                const dz = newZ - rock.z;
+                const dist = Math.sqrt(dx * dx + dz * dz);
+
+                if (dist < wagonRadius + rockRadius) {
+                    colliding = true;
+                    break;
+                }
+            }
+        }
+
+        if (!colliding) {
+            // Normal movement
+            this.position.x = newX;
+            this.position.z = newZ;
+        } else {
+            // Push wagon backward on collision
+            this.position.x -= Math.sin(this.orientation) * 1.5;
+            this.position.z -= Math.cos(this.orientation) * 1.5;
+            this.speed = 0;
         }
     }
 

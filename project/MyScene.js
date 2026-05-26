@@ -734,7 +734,7 @@ export class MyScene extends CGFscene {
 
         if (deltaTime > 200) return;
 
-        this.wagon.update(deltaTime, this.keys, this.hale);
+        this.wagon.update(deltaTime, this.keys, this.hale, this.rocks);
         this.updateWagonTerrainPose();
     }
 

@@ -51,7 +51,7 @@ export class MyWagon extends CGFobject {
         this.frontWheelSteer = 0; 
 
         this.carriedHale = [];
-        this.maxHales = 3;
+        this.maxHales = 30;
 
         this.prevLpressed = false;
         this.prevPpressed = false;
@@ -300,12 +300,23 @@ export class MyWagon extends CGFobject {
         this.drawSeat();
         this.drawTongue();
 
+        const cols = 3;   
+        const rows = 5;   
+        const haleSpacingX = 0.1;  
+        const haleSpacingZ = 0.1;  
+        const haleSpacingY = 0.6;  
+
         for (let i = 0; i < this.carriedHale.length; i++) {
+            const col = i % cols;                        
+            const row = Math.floor(i / cols) % rows;     
+            const layer = Math.floor(i / (cols * rows)); 
+
+            const x = (col - 1) * haleSpacingX;        
+            const z = (row - 2) * haleSpacingZ;          
+            const y = 0.4 + layer * haleSpacingY;        
+
             this.scene.pushMatrix();
-            
-            let stackY = 0.4 + (i * 0.6); 
-            
-            this.scene.translate(0, stackY, 0); 
+            this.scene.translate(x, y, z);
             this.carriedHale[i].obj.display();
             this.scene.popMatrix();
         }

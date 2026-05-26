@@ -99,7 +99,7 @@ export class MyScene extends CGFscene {
         this.barn = new MyBarn(this);
         this.fence = new MyFence(this);
         this.hale = [];
-        const numHales = 15;
+        const numHales = 30;
         for (let i = 0; i < numHales; i++) {
             const x = Math.random() * this.panoramaSize * 0.8 - this.panoramaSize * 0.4;
             const z = Math.random() * this.panoramaSize * 0.8 - this.panoramaSize * 0.4;

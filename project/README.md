@@ -7,3 +7,7 @@
 | Emilie Kernivinen| 202306154 | up202306154@up.pt  |
 | Tomás Linhares   | 202207236 | up202207236@up.pt  |
 
+## INTERACTION 
+![Screenshot 1](screenshots/interaction-1.png)
+
+![Screenshot 2](screenshots/interaction-2.png)

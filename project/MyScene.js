@@ -473,6 +473,10 @@ export class MyScene extends CGFscene {
         if (deltaTime > 200) return;
 
         this.wagon.update(deltaTime, this.keys, this.hale);
+
+        for (let haleItem of this.hale) {
+            haleItem.obj.update(t);
+        }
     }
 
     // ── display ───────────────────────────────────────────────────────────────
@@ -572,12 +576,13 @@ export class MyScene extends CGFscene {
     }
 
     displayHales() {
-        for (const haleData of this.hale) {
-            if (haleData.isPickedUp) continue;
-            this.pushMatrix();
-            this.translate(haleData.x, -2, haleData.z);
-            haleData.obj.display();
-            this.popMatrix();
+        for (let haleItem of this.hale) {
+            if (!haleItem.isPickedUp) {
+                this.pushMatrix();
+                this.translate(haleItem.x, 0, haleItem.z);
+                haleItem.obj.display(haleItem.isPickedUp);
+                this.popMatrix();
+            }
         }
     }
 

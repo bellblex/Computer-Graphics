@@ -163,16 +163,16 @@ export class MyScene extends CGFscene {
     }
 
     initPath() {
-        this.path          = new MyPath(this, PATH_CONTROL_POINTS,      5.5, 24, true,  0.01);
-        this.pathBranch    = new MyPath(this, BRANCH_CONTROL_POINTS,    5.5, 24, false, 0.01);
-        this.pathBranchAX  = new MyPath(this, BRANCH_AX_CONTROL_POINTS, 5.5, 24, false, 0.01);
-        this.pathBranchXY  = new MyPath(this, BRANCH_XY_CONTROL_POINTS, 5.5, 24, false, 0.01);
-        this.pathBranchZ   = new MyPath(this, BRANCH_Z_CONTROL_POINTS,  5.5, 24, false, 0.01);
+        this.path          = new MyPath(this, PATH_CONTROL_POINTS,      7.0, 24, true,  0.01);
+        this.pathBranch    = new MyPath(this, BRANCH_CONTROL_POINTS,    7.0, 24, false, 0.01);
+        this.pathBranchAX  = new MyPath(this, BRANCH_AX_CONTROL_POINTS, 7.0, 24, false, 0.01);
+        this.pathBranchXY  = new MyPath(this, BRANCH_XY_CONTROL_POINTS, 7.0, 24, false, 0.01);
+        this.pathBranchZ   = new MyPath(this, BRANCH_Z_CONTROL_POINTS,  7.0, 24, false, 0.01);
 
     }
 
     isOnPath(x, z, buffer = 0) {
-        const threshold = 2.75 + buffer;
+        const threshold = 3.5 + buffer;
         const thrSq = threshold * threshold;
         const centerlines = [
             this.path.centerline,
@@ -473,7 +473,7 @@ export class MyScene extends CGFscene {
         if (deltaTime > 200) return;
 
         const onPath = this.isOnPath(this.wagon.position.x, this.wagon.position.z);
-        const speedMult = onPath ? 1.4 : 1.0;
+        const speedMult = onPath ? 1.6 : 1.0;
         this.wagon.update(deltaTime, this.keys, this.hale, speedMult);
 
         for (let haleItem of this.hale) {

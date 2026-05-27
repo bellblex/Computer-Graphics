@@ -222,7 +222,7 @@ export class MyWagon extends CGFobject {
         this.scene.popMatrix();
     }
 
-    update(deltaTime, keys, halesArray) {
+    update(deltaTime, keys, halesArray, speedMult = 1.0) {
         const dt = deltaTime / 1000;
 
         // WAGON SPEED
@@ -246,10 +246,10 @@ export class MyWagon extends CGFobject {
             this.frontWheelSteer *= 0.85;
         }
 
-        this.position.x += Math.sin(this.orientation) * this.speed * dt;
-        this.position.z += Math.cos(this.orientation) * this.speed * dt;
+        this.position.x += Math.sin(this.orientation) * this.speed * speedMult * dt;
+        this.position.z += Math.cos(this.orientation) * this.speed * speedMult * dt;
 
-        this.wheelRoll += (this.speed * dt) / 1.5;
+        this.wheelRoll += (this.speed * speedMult * dt) / 1.5;
 
         if (keys['KeyP'] && !this.prevPpressed&& this.carriedHale.length < this.maxHales && halesArray) {
             const interactionRadius = 4.0; 

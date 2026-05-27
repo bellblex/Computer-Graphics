@@ -168,7 +168,7 @@ export class MyFlower {
             const angle = (2 * Math.PI * i) / this.petalCount;
             s.pushMatrix();
             s.rotate(angle, 0, 1, 0);
-            s.rotate(-0.40, 1, 0, 0); 
+            s.rotate(-0.40, 1, 0, 0);
             this.petal.display();
             s.popMatrix();
         }

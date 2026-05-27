@@ -27,7 +27,7 @@ export class MyGrassPatch extends CGFobject {
             const bz  = (this.hash(i, this.seed + 1) - 0.5) * this.spread;
             const rot =  this.hash(i, this.seed + 2) * Math.PI;
             const h   = this.height * (0.58 + 0.42 * this.hash(i, this.seed + 3));
-            const w   = 0.18 + 0.22  * this.hash(i, this.seed + 4); 
+            const w   = 0.18 + 0.22  * this.hash(i, this.seed + 4);
 
             for (let q = 0; q < 2; q++) {
                 const angle = rot + q * (Math.PI / 2);

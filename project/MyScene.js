@@ -472,7 +472,9 @@ export class MyScene extends CGFscene {
 
         if (deltaTime > 200) return;
 
-        this.wagon.update(deltaTime, this.keys, this.hale);
+        const onPath = this.isOnPath(this.wagon.position.x, this.wagon.position.z);
+        const speedMult = onPath ? 1.4 : 1.0;
+        this.wagon.update(deltaTime, this.keys, this.hale, speedMult);
     }
 
     // ── display ───────────────────────────────────────────────────────────────

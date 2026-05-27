@@ -1,7 +1,9 @@
 {
   "permissions": {
     "allow": [
-      "Bash(Remove-Item \"c:\\\\cg\\\\cg-t08-g01\\\\project\\\\MyFlowerField.js\")"
+      "Bash(Remove-Item \"c:\\\\cg\\\\cg-t08-g01\\\\project\\\\MyFlowerField.js\")",
+      "Bash(git add *)",
+      "Bash(git commit -m 'Merge: speed boost on path + hale update *)"
     ]
   }
 }

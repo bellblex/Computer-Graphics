@@ -286,6 +286,10 @@ export class MyWagon extends CGFobject {
         }
     }
 
+    onRockCollision() {
+        this.speed = -this.maxSpeed * 0.8;
+    }
+
     display() {
 
         this.scene.pushMatrix();

@@ -222,7 +222,7 @@ export class MyWagon extends CGFobject {
         this.scene.popMatrix();
     }
 
-    update(deltaTime, keys, halesArray, speedMult = 1.0) {
+    update(deltaTime, keys, halesArray, speedMult = 1.0, canDropHales = false) {
         const dt = deltaTime / 1000;
 
         // WAGON SPEED
@@ -269,7 +269,7 @@ export class MyWagon extends CGFobject {
             }
         }
 
-        if (keys['KeyL'] && !this.prevLpressed && this.carriedHale.length > 0) {
+        if (keys['KeyL'] && !this.prevLpressed && this.carriedHale.length > 0 && canDropHales) {
             const haleItem = this.carriedHale.pop();
             haleItem.x = this.position.x;
             haleItem.z = this.position.z;

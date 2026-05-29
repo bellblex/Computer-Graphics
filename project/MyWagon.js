@@ -35,12 +35,14 @@ export class MyWagon extends CGFobject {
         this.woodMaterial.loadTexture('textures/wood.png');
         this.woodMaterial.setTextureWrap('REPEAT', 'REPEAT');
 
-        this.clothMaterial.loadTexture('textures/cloth.png');
+        this.clothMaterial.loadTexture('textures/cloth.jpg');
         this.clothMaterial.setTextureWrap('REPEAT', 'REPEAT');
 
         // MOVEMENT STATE 
-        this.position = { x: 0, y: 2.0, z: 0 };
+        this.position = { x: 0, y: 0, z: 0 };
         this.orientation = 0;      
+        this.pitch = 0;
+        this.roll = 0;
         this.speed = 0;             // CURRENT SPEED
         this.maxSpeed = 5;          // MAX SPEED
         this.acceleration = 2;      
@@ -296,6 +298,8 @@ export class MyWagon extends CGFobject {
 
         this.scene.translate(this.position.x, this.position.y, this.position.z);
         this.scene.rotate(this.orientation, 0, 1, 0);
+        this.scene.rotate(this.pitch, 1, 0, 0);
+        this.scene.rotate(this.roll, 0, 0, 1);
 
         this.scene.gl.disable(this.scene.gl.CULL_FACE);
         
@@ -327,7 +331,7 @@ export class MyWagon extends CGFobject {
         }
 
         // WHEELS OF THE WAGON
-        // FRONT LEFT WHEEL
+        // Front Left Wheel
         this.scene.pushMatrix();
         this.scene.translate(-1.7, -0.5, 2);
         this.scene.rotate(this.frontWheelSteer, 0, 1, 0);
@@ -336,7 +340,7 @@ export class MyWagon extends CGFobject {
         this.drawWheel();
         this.scene.popMatrix();
 
-        // FRONT RIGHT WHEEL
+        // Front Right Wheel
         this.scene.pushMatrix();
         this.scene.translate(1.7, -0.5, 2);
         this.scene.rotate(this.frontWheelSteer, 0, 1, 0);
@@ -345,7 +349,7 @@ export class MyWagon extends CGFobject {
         this.drawWheel();
         this.scene.popMatrix();
 
-        // BACK LEFT WHEEL
+        // Back Left Wheel
         this.scene.pushMatrix();
         this.scene.translate(-1.7, -0.5, -2); 
         this.scene.rotate(Math.PI / 2, 0, 1, 0);
@@ -353,7 +357,7 @@ export class MyWagon extends CGFobject {
         this.drawWheel();
         this.scene.popMatrix();
 
-        // BBACK RIGHT WHEEL
+        // Back Right Wheel
         this.scene.pushMatrix();
         this.scene.translate(1.7, -0.5, -2);
         this.scene.rotate(-Math.PI / 2, 0, 1, 0);

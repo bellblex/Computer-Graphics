@@ -7,9 +7,7 @@ export class MyPlane extends CGFobject {
         divisions = 120,
         heightMapPath = null,
         heightScale = 4,
-        circularRadius = null,
-        undersideHeightMapPath = null,
-        undersideHeightScale = 20
+        circularRadius = null
     ) {
         super(scene);
         this.size = size;
@@ -17,16 +15,10 @@ export class MyPlane extends CGFobject {
         this.heightScale = heightScale;
         this.circularRadius = circularRadius;
         this.heightData = null;
-        this.undersideHeightData = null;
-        this.undersideHeightScale = undersideHeightScale;
         this.initBuffers();
 
         if (heightMapPath) {
             this.loadHeightMap(heightMapPath, 'heightData');
-        }
-
-        if (undersideHeightMapPath) {
-            this.loadHeightMap(undersideHeightMapPath, 'undersideHeightData');
         }
     }
 
@@ -59,6 +51,9 @@ export class MyPlane extends CGFobject {
             };
 
             this.initBuffers();
+            if (typeof this.onHeightDataChanged === 'function') {
+                this.onHeightDataChanged(targetProperty);
+            }
         };
         image.onerror = () => {
             console.warn(`Could not load height map: ${path}`);
@@ -68,11 +63,6 @@ export class MyPlane extends CGFobject {
 
     setHeightScale(heightScale) {
         this.heightScale = heightScale;
-        this.initBuffers();
-    }
-
-    setUndersideHeightScale(undersideHeightScale) {
-        this.undersideHeightScale = undersideHeightScale;
         this.initBuffers();
     }
 
@@ -123,16 +113,28 @@ export class MyPlane extends CGFobject {
         return this.getHeightAt(u, v);
     }
 
-    getUndersideHeightAt(u, v) {
-        const normalizedHeight = this.getNormalizedHeightAt(u, v, this.undersideHeightData);
+    getNormalAtWorld(x, z) {
+        const step = this.size / this.divisions;
+        const left = this.getHeightAtWorld(x - step, z);
+        const right = this.getHeightAtWorld(x + step, z);
+        const down = this.getHeightAtWorld(x, z - step);
+        const up = this.getHeightAtWorld(x, z + step);
+        const dx = (right - left) / (2 * step);
+        const dz = (up - down) / (2 * step);
+        const nx = -dx;
+        const ny = 1;
+        const nz = -dz;
+        const length = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
 
-        return this.getUndersideBaseY() - normalizedHeight * this.undersideHeightScale;
+        return {
+            x: nx / length,
+            y: ny / length,
+            z: nz / length
+        };
     }
 
     getUndersideHeightAtWorld(x, z) {
-        const { u, v } = this.getUvAtWorld(x, z);
-
-        return this.getUndersideHeightAt(u, v);
+        return this.getUndersideBaseY();
     }
 
     getUvAtWorld(x, z) {
@@ -169,22 +171,10 @@ export class MyPlane extends CGFobject {
 
     addUndersideVertex(x, z) {
         const s = this.size / 2;
-        const step = this.size / this.divisions;
         const y = this.getUndersideHeightAtWorld(x, z);
-        const left = this.getUndersideHeightAtWorld(x - step, z);
-        const right = this.getUndersideHeightAtWorld(x + step, z);
-        const down = this.getUndersideHeightAtWorld(x, z - step);
-        const up = this.getUndersideHeightAtWorld(x, z + step);
-        const dx = (right - left) / (2 * step);
-        const dz = (up - down) / (2 * step);
-
-        const nx = dx;
-        const ny = -1;
-        const nz = dz;
-        const length = Math.sqrt(nx * nx + ny * ny + nz * nz);
 
         this.vertices.push(x, y, z);
-        this.normals.push(nx / length, ny / length, nz / length);
+        this.normals.push(0, -1, 0);
         this.texCoords.push((x + s) / this.size, 1 - ((z + s) / this.size));
 
         return this.vertices.length / 3 - 1;

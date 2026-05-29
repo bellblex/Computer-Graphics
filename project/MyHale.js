@@ -67,6 +67,15 @@ export class MyHale extends CGFobject {
     }
 
     display(isPickedUp = false) {
+        this.hayEndMaterial.setAmbient(0.75, 0.65, 0.30, 1.0);  
+        this.hayEndMaterial.setDiffuse(0.90, 0.75, 0.35, 1.0); 
+        this.hayEndMaterial.setSpecular(0.03, 0.02, 0.01, 1.0);
+        this.hayEndMaterial.setShininess(2.0);
+        this.hayEndMaterial.loadTexture('textures/hay.png');
+        this.hayEndMaterial.setTextureWrap('REPEAT', 'REPEAT');
+    }
+
+    display() {
         this.scene.gl.disable(this.scene.gl.CULL_FACE);
 
         this.hayMaterial.apply();

@@ -55,7 +55,7 @@ float fbm(vec3 p) {
     float value = 0.0;
     float amplitude = 0.5;
 
-    for (int i = 0; i < 5; i++) {
+    for (int i = 0; i < 3; i++) {
         value += amplitude * noise(p);
         p = p * 2.17 + vec3(4.1, 7.3, 2.8);
         amplitude *= 0.52;
@@ -119,37 +119,52 @@ void main() {
 
     vec4 textureCloud = texture2D(uSampler, textureUV);
     textureCloud.rgb *= vec3(0.96, 0.98, 1.0);
-    textureCloud.a *= uTextureCloudOpacity * uTextureCloudsEnabled;
+    float textureLuminance = dot(textureCloud.rgb, vec3(0.299, 0.587, 0.114));
+    float textureMask = textureCloud.a;
+
+    if (textureCloud.a > 0.98) {
+        textureMask = smoothstep(0.34, 0.86, textureLuminance);
+    }
+
+    textureCloud.a = textureMask * uTextureCloudOpacity * uTextureCloudsEnabled;
 
     vec3 rayDirection = normalize(vLocalPosition - uCameraPosition);
     float entryDistance = 0.0;
     float exitDistance = 0.0;
 
     if (!raySphereIntersection(uCameraPosition, rayDirection, uPanoramaSize, entryDistance, exitDistance)) {
-        discard;
+        if (textureCloud.a < 0.015) {
+            discard;
+        }
+
+        gl_FragColor = textureCloud;
+        return;
     }
 
     entryDistance = max(entryDistance, 0.0);
 
-    float marchDistance = max(exitDistance - entryDistance, 0.001);
-    float stepDistance = marchDistance / 36.0;
     float transmittance = 1.0;
     float scatteredLight = 0.0;
 
     vec3 sunDirection = normalize(uSunPosition - uCameraPosition);
     float sunAmount = pow(max(dot(rayDirection, sunDirection), 0.0), 5.0);
 
-    for (int i = 0; i < 36; i++) {
-        float t = entryDistance + (float(i) + 0.5) * stepDistance;
-        vec3 samplePosition = uCameraPosition + rayDirection * t;
-        float density = cloudDensityAt(samplePosition) * uCloudDensity * uFogEnabled;
-        float alpha = 1.0 - exp(-density * stepDistance * 0.018);
+    if (uFogEnabled > 0.5) {
+        float marchDistance = max(exitDistance - entryDistance, 0.001);
+        float stepDistance = marchDistance / 10.0;
 
-        scatteredLight += transmittance * alpha * (0.62 + sunAmount * 0.75);
-        transmittance *= 1.0 - alpha;
+        for (int i = 0; i < 10; i++) {
+            float t = entryDistance + (float(i) + 0.5) * stepDistance;
+            vec3 samplePosition = uCameraPosition + rayDirection * t;
+            float density = cloudDensityAt(samplePosition) * uCloudDensity;
+            float alpha = 1.0 - exp(-density * stepDistance * 0.018);
 
-        if (transmittance < 0.04) {
-            break;
+            scatteredLight += transmittance * alpha * (0.62 + sunAmount * 0.75);
+            transmittance *= 1.0 - alpha;
+
+            if (transmittance < 0.04) {
+                break;
+            }
         }
     }
 

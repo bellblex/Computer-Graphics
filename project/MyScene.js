@@ -203,6 +203,12 @@ export class MyScene extends CGFscene {
         return false;
     }
 
+    isInDropZone() {
+        const dx = this.wagon.position.x - (-60);
+        const dz = this.wagon.position.z - 15;
+        return Math.sqrt(dx * dx + dz * dz) <= 8;
+    }
+
     initGrass() {
         this.grassPatches = [];
         const N = 3000;
@@ -545,7 +551,7 @@ export class MyScene extends CGFscene {
 
         const onPath = this.isOnPath(this.wagon.position.x, this.wagon.position.z);
         const speedMult = onPath ? 1.6 : 1.0;
-        this.wagon.update(deltaTime, this.keys, this.hale, speedMult);
+        this.wagon.update(deltaTime, this.keys, this.hale, speedMult, this.isInDropZone());
 
         this.updateDriverCamera();
         this.updateChaseCamera();

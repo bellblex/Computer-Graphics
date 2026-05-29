@@ -8,6 +8,7 @@ import { MyHale } from './MyHale.js';
 import { MyFence } from './MyFence.js';
 import { MyFlower } from './MyFlower.js';
 import { MyGrassPatch } from './MyGrassPatch.js';
+import { MyDropZone } from './MyDropZone.js';
 import { MyPath, PATH_CONTROL_POINTS, BRANCH_CONTROL_POINTS, BRANCH_AX_CONTROL_POINTS, BRANCH_XY_CONTROL_POINTS, BRANCH_Z_CONTROL_POINTS } from './MyPath.js';
 
 const DEG_TO_RAD = Math.PI / 180;
@@ -129,6 +130,8 @@ export class MyScene extends CGFscene {
         this.initPath();
         this.initFlowers();
         this.initGrass();
+        
+        this.dropZone = new MyDropZone(this, 8, 64, 0.72);
 
         this.controlPointMarker = new MyHalfSphere(this, 0.3, 8, 4, 0);
     }
@@ -285,6 +288,13 @@ export class MyScene extends CGFscene {
         this.controlPointMaterial.setSpecular(0, 0, 0, 1);
         this.controlPointMaterial.setEmission(0, 0, 0, 1);
         this.controlPointMaterial.setShininess(1);
+
+        this.dropZoneMaterial = new CGFappearance(this);
+        this.dropZoneMaterial.setAmbient(1, 0, 0, 1);
+        this.dropZoneMaterial.setDiffuse(1, 0, 0, 1);
+        this.dropZoneMaterial.setSpecular(0.2, 0, 0, 1);
+        this.dropZoneMaterial.setEmission(0.6, 0, 0, 1);  
+        this.dropZoneMaterial.setShininess(10);
     }
 
     initShaders() {
@@ -569,6 +579,7 @@ export class MyScene extends CGFscene {
         this.displayFences();
         this.displayFlowers();
         this.displayGrass();
+        this.displayDropZone();
     }
 
     displaySky() {
@@ -710,5 +721,16 @@ export class MyScene extends CGFscene {
 
         this.gl.enable(this.gl.CULL_FACE);
         this.setActiveShader(this.defaultShader);
+    }
+
+    displayDropZone() {
+        this.pushMatrix();
+        this.gl.enable(this.gl.POLYGON_OFFSET_FILL);
+        this.gl.polygonOffset(-1, -1); 
+        this.dropZoneMaterial.apply();
+        this.translate(-60, 0, 15);
+        this.dropZone.display();
+        this.gl.disable(this.gl.POLYGON_OFFSET_FILL);
+        this.popMatrix();
     }
 }

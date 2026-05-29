@@ -14,6 +14,7 @@ export class MyCylinder extends CGFobject {
         this.vertices = [];
         this.indices = [];
         this.normals = [];
+        this.texCoords = [];
 
         const alpha = 2 * Math.PI / this.slices;
         const stackHeight = 1 / this.stacks;
@@ -33,6 +34,7 @@ export class MyCylinder extends CGFobject {
 
                 // normal (igual à posição em XY)
                 this.normals.push(x, y, 0);
+                this.texCoords.push(i / this.slices, j / this.stacks);
             }
         }
 

@@ -269,6 +269,27 @@ export class MyScene extends CGFscene {
         }
     }
 
+    checkRockCollisions() {
+        if (!this.rocks) return;
+        const frontOffset = 2.5; 
+        const frontX = this.wagon.position.x + Math.sin(this.wagon.orientation) * frontOffset;
+        const frontZ = this.wagon.position.z + Math.cos(this.wagon.orientation) * frontOffset;
+
+        for (const item of this.rocks) {
+            const collisionRadius = item.scale * 1.1;
+            const dx = this.wagon.position.x - item.x;
+            const dz = this.wagon.position.z - item.z;
+            const dist = Math.sqrt(dx * dx + dz * dz);
+            if (dist < collisionRadius) {
+                const nx = dx / dist;
+                const nz = dz / dist;
+                this.wagon.position.x = item.x + nx * collisionRadius;
+                this.wagon.position.z = item.z + nz * collisionRadius;
+                this.wagon.onRockCollision();
+            }
+        }
+    }
+
     initMaterials() {
         this.skyMaterial = new CGFappearance(this);
         this.skyMaterial.setAmbient(1, 1, 1, 1);
@@ -588,6 +609,7 @@ export class MyScene extends CGFscene {
         const onPath = this.isOnPath(this.wagon.position.x, this.wagon.position.z);
         const speedMult = onPath ? 1.6 : 1.0;
         this.wagon.update(deltaTime, this.keys, this.hale, speedMult, this.isInDropZone());
+        this.checkRockCollisions();
 
         this.updateDriverCamera();
         this.updateChaseCamera();

@@ -9,6 +9,7 @@ import { MyFence } from './MyFence.js';
 import { MyFlower } from './MyFlower.js';
 import { MyGrassPatch } from './MyGrassPatch.js';
 import { MyDropZone } from './MyDropZone.js';
+import { MyRock } from './MyRock.js';
 import { MyPath, PATH_CONTROL_POINTS, BRANCH_CONTROL_POINTS, BRANCH_AX_CONTROL_POINTS, BRANCH_XY_CONTROL_POINTS, BRANCH_Z_CONTROL_POINTS } from './MyPath.js';
 
 const DEG_TO_RAD = Math.PI / 180;
@@ -130,6 +131,7 @@ export class MyScene extends CGFscene {
         this.initPath();
         this.initFlowers();
         this.initGrass();
+        this.initRocks();
         
         this.dropZone = new MyDropZone(this, 8, 64, 0.72);
 
@@ -242,6 +244,52 @@ export class MyScene extends CGFscene {
         }
     }
 
+    initRocks() {
+        this.rocks = [];
+        const N = 40;
+        for (let i = 0; i < N; i++) {
+            const t0 = this.randHash(i, 30);
+            const t1 = this.randHash(i, 31);
+            const t2 = this.randHash(i, 32);
+            const t3 = this.randHash(i, 33);
+
+            const angle  = t0 * 2 * Math.PI;
+            const radius = 3 + t1 * this.panoramaSize * 0.82;
+            const x = radius * Math.cos(angle);
+            const z = radius * Math.sin(angle);
+
+            if (this.isOnPath(x, z, 1.0)) continue;
+
+            this.rocks.push({
+                rock: new MyRock(this, Math.floor(t2 * 10000), 18, 10),
+                x, z,
+                scale: 0.8 + t3 * 1.2,
+                rotY: t0 * Math.PI * 2,
+            });
+        }
+    }
+
+    checkRockCollisions() {
+        if (!this.rocks) return;
+        const frontOffset = 2.5; 
+        const frontX = this.wagon.position.x + Math.sin(this.wagon.orientation) * frontOffset;
+        const frontZ = this.wagon.position.z + Math.cos(this.wagon.orientation) * frontOffset;
+
+        for (const item of this.rocks) {
+            const collisionRadius = item.scale * 1.1;
+            const dx = this.wagon.position.x - item.x;
+            const dz = this.wagon.position.z - item.z;
+            const dist = Math.sqrt(dx * dx + dz * dz);
+            if (dist < collisionRadius) {
+                const nx = dx / dist;
+                const nz = dz / dist;
+                this.wagon.position.x = item.x + nx * collisionRadius;
+                this.wagon.position.z = item.z + nz * collisionRadius;
+                this.wagon.onRockCollision();
+            }
+        }
+    }
+
     initMaterials() {
         this.skyMaterial = new CGFappearance(this);
         this.skyMaterial.setAmbient(1, 1, 1, 1);
@@ -301,6 +349,15 @@ export class MyScene extends CGFscene {
         this.dropZoneMaterial.setSpecular(0.2, 0, 0, 1);
         this.dropZoneMaterial.setEmission(0.6, 0, 0, 1);  
         this.dropZoneMaterial.setShininess(10);
+
+        this.rockMaterial = new CGFappearance(this);
+        this.rockMaterial.setAmbient(0.55, 0.50, 0.45, 1);
+        this.rockMaterial.setDiffuse(0.70, 0.65, 0.58, 1);
+        this.rockMaterial.setSpecular(0.15, 0.15, 0.15, 1);
+        this.rockMaterial.setEmission(0.08, 0.07, 0.06, 1);
+        this.rockMaterial.setShininess(12);
+        this.rockMaterial.setTexture(new CGFtexture(this, 'textures/rock.png'));
+        this.rockMaterial.setTextureWrap('REPEAT', 'REPEAT');
     }
 
     initShaders() {
@@ -552,6 +609,7 @@ export class MyScene extends CGFscene {
         const onPath = this.isOnPath(this.wagon.position.x, this.wagon.position.z);
         const speedMult = onPath ? 1.6 : 1.0;
         this.wagon.update(deltaTime, this.keys, this.hale, speedMult, this.isInDropZone());
+        this.checkRockCollisions();
 
         this.updateDriverCamera();
         this.updateChaseCamera();
@@ -586,6 +644,7 @@ export class MyScene extends CGFscene {
         this.displayFlowers();
         this.displayGrass();
         this.displayDropZone();
+        this.displayRocks();
     }
 
     displaySky() {
@@ -727,6 +786,24 @@ export class MyScene extends CGFscene {
 
         this.gl.enable(this.gl.CULL_FACE);
         this.setActiveShader(this.defaultShader);
+    }
+
+    displayRocks() {
+        if (!this.rocks || !this.rockMaterial) return;
+        this.setActiveShader(this.defaultShader);
+        this.gl.disable(this.gl.CULL_FACE);
+        this.gl.disable(this.gl.BLEND);
+        for (const item of this.rocks) {
+            this.rockMaterial.apply();
+            this.pushMatrix();
+            this.translate(item.x, 0, item.z);
+            this.rotate(item.rotY, 0, 1, 0);
+            this.scale(item.scale, item.scale, item.scale);
+            item.rock.display();
+            this.popMatrix();
+        }
+        this.gl.enable(this.gl.BLEND); 
+        this.gl.enable(this.gl.CULL_FACE);
     }
 
     displayDropZone() {

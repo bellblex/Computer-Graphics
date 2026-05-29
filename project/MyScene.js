@@ -68,7 +68,16 @@ export class MyScene extends CGFscene {
 
         this.keys = {};
         this.lastTime = 0;
-        document.addEventListener('keydown', (e) => this.keys[e.code] = true);
+
+        document.addEventListener('keydown', (e) => {
+            this.keys[e.code] = true;
+ 
+            if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyP', 'KeyL'].includes(e.code)) {
+                if (document.activeElement && document.activeElement.blur) {
+                    document.activeElement.blur();
+                }
+            }
+        });
         document.addEventListener('keyup', (e) => this.keys[e.code] = false);
     }
 
@@ -314,6 +323,16 @@ export class MyScene extends CGFscene {
             return;
         }
 
+        if (view === 'Driver') {
+            this.updateDriverCamera();
+            return;
+        }
+
+        if (view == 'Chase') {
+            this.updateChaseCamera();
+            return;
+        }
+
         const size = this.panoramaSize;
         const views = {
             Orbit: {
@@ -466,6 +485,54 @@ export class MyScene extends CGFscene {
         this.ground = new MyPlane(this, this.panoramaSize * 2, 160, GROUND_HEIGHT_MAP_PATH, this.terrainHeightScale);
     }
 
+    updateDriverCamera() {
+        if (this.cameraView !== 'Driver') return;
+
+        const angle = this.wagon.orientation; 
+
+        const seatOffsetZ = 3.5; // Seat is drawn around Z=3.3 to 3.7
+        const seatOffsetY = 2.5; // Height of the driver's head
+
+        const driverX = this.wagon.position.x + Math.sin(angle) * seatOffsetZ;
+        const driverY = this.wagon.position.y + seatOffsetY; 
+        const driverZ = this.wagon.position.z + Math.cos(angle) * seatOffsetZ;
+
+        const lookDistance = 10.0;
+        const targetX = driverX + Math.sin(angle) * lookDistance;
+        const targetY = driverY - 0.5; // Looking slightly downward at the horses/road
+        const targetZ = driverZ + Math.cos(angle) * lookDistance;
+
+        this.camera.setPosition(vec3.fromValues(driverX, driverY, driverZ));
+        this.camera.setTarget(vec3.fromValues(targetX, targetY, targetZ));
+    }
+
+    updateChaseCamera() {
+        if (this.cameraView !== 'Chase') return;
+
+        const angle = this.wagon.orientation; 
+
+        // 1. Distance settings (How far behind and how high above the wagon)
+        const distanceBehind = 12.0; 
+        const heightAbove = 4.5;      
+
+        // 2. Calculate the camera's position (BEHIND the wagon)
+        // Since the wagon drives forward towards +Z, "behind" means subtracting the trig vectors
+        const cameraX = this.wagon.position.x - Math.sin(angle) * distanceBehind;
+        const cameraY = this.wagon.position.y + heightAbove;
+        const cameraZ = this.wagon.position.z - Math.cos(angle) * distanceBehind;
+
+        // 3. Calculate the target position (where the camera is LOOKING)
+        // We want the camera to look slightly ahead of the wagon's center
+        const lookAhead = 2.0;
+        const targetX = this.wagon.position.x + Math.sin(angle) * lookAhead;
+        const targetY = this.wagon.position.y + 1.5; // Look at the height of the wagon body
+        const targetZ = this.wagon.position.z + Math.cos(angle) * lookAhead;
+
+        // 4. Update the camera matrices
+        this.camera.setPosition(vec3.fromValues(cameraX, cameraY, cameraZ));
+        this.camera.setTarget(vec3.fromValues(targetX, targetY, targetZ));
+    }
+
     update(t) {
         const deltaTime = t - this.lastTime;
         this.lastTime = t;
@@ -476,6 +543,9 @@ export class MyScene extends CGFscene {
         const speedMult = onPath ? 1.6 : 1.0;
         this.wagon.update(deltaTime, this.keys, this.hale, speedMult);
 
+        this.updateDriverCamera();
+        this.updateChaseCamera();
+        
         for (let haleItem of this.hale) {
             haleItem.obj.update(t);
         }

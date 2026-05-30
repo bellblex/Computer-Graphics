@@ -1,16 +1,5 @@
 import { CGFobject, CGFappearance, CGFshader } from "../lib/CGF.js";
 
-/**
- * MySun
- * A UV sphere rendered with a custom GLSL shader that simulates:
- *   - animated solar plasma (FBM noise)
- *   - limb darkening
- *   - sunspot
- *
- * Shaders are loaded from:
- *   shaders/sun_vert.glsl
- *   shaders/sun_frag.glsl
- */
 export class MySun extends CGFobject {
 
   constructor(scene, radius, stacks, slices) {
@@ -24,7 +13,6 @@ export class MySun extends CGFobject {
     this.initAppearance();
   }
 
-  // Sphere 
   initBuffers() {
     this.vertices  = [];
     this.normals   = [];
@@ -60,7 +48,6 @@ export class MySun extends CGFobject {
     this.initGLBuffers();
   }
 
-  // Shader
   initShader() {
     this.shader = new CGFshader(
       this.scene.gl,
@@ -69,7 +56,6 @@ export class MySun extends CGFobject {
     );
   }
 
-  // Appearance
   initAppearance() {
     this.appearance = new CGFappearance(this.scene);
     this.appearance.setEmission(1.0, 0.95, 0.75, 1.0);
@@ -79,7 +65,6 @@ export class MySun extends CGFobject {
     this.appearance.setShininess(0);
   }
 
-  // Display
   display() {
     this.scene.setActiveShader(this.shader);
     this.shader.setUniformsValues({ uTime: performance.now() / 1000.0 });
@@ -87,7 +72,6 @@ export class MySun extends CGFobject {
     this.appearance.apply();
     super.display();
 
-    // Always restore default shader after custom drawing
     this.scene.setActiveShader(this.scene.defaultShader);
   }
 }

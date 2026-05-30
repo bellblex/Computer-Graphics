@@ -83,7 +83,11 @@ const WAGON_SLOPE_HALF_WIDTH = 1.5;
 const WAGON_MAX_TILT = 0.38;
 const WAGON_CAMERA_FOCUS_HEIGHT = 2.4;
 const HALE_HEIGHT_OFFSET = 0.15;
-const DROP_ZONE_RADIUS = 8;
+const FENCE_WIDTH = 14;
+const FENCE_SPACING = 2;
+const FENCE_GATE_WIDTH = 8.5;
+const FENCE_BARN_GAP = 2.6;
+const DROP_ZONE_RADIUS = 4.5;
 const DROP_ZONE_HEIGHT_OFFSET = 0.5;
 const BARN_X = -25;
 const BARN_Z = 15;
@@ -96,14 +100,14 @@ const BARN_FOUNDATION_MARGIN = 0.0;
 const BARN_FOUNDATION_CLEARANCE = 0.08;
 const BARN_FOUNDATION_MIN_THICKNESS = 0.45;
 const BARN_DOOR_WIDTH = 3.6 * BARN_SCALE;
-const BARN_DOOR_COLLISION_CLEARANCE = 1.2;
+const BARN_DOOR_COLLISION_CLEARANCE = 0.9;
 const BARN_WAGON_COLLISION_RADIUS = 0.45;
 const BARN_WALL_COLLISION_THICKNESS = 0.35;
 const WAGON_START_X = BARN_X;
 const WAGON_START_Z = BARN_Z - BARN_FOOTPRINT_DEPTH / 2 + 3.3;
 const WAGON_START_ORIENTATION = 0;
-const DROP_ZONE_X = BARN_X + BARN_FOOTPRINT_WIDTH * 0.1;
-const DROP_ZONE_Z = BARN_Z + BARN_FOOTPRINT_DEPTH / 2 + DROP_ZONE_RADIUS * 1.5;
+const DROP_ZONE_X = BARN_X - BARN_FOOTPRINT_WIDTH / 2 - FENCE_BARN_GAP - FENCE_WIDTH / 2;
+const DROP_ZONE_Z = BARN_Z;
 const WAGON_BARN_COLLISION_POINTS = [
     { x: -2.2, z: -3.2 },
     { x:  2.2, z: -3.2 },
@@ -203,6 +207,13 @@ export class MyScene extends CGFscene {
         this.rockSeed = 37;
         this.rockMinScale = 0.45;
         this.rockMaxScale = 1.75;
+        this.healthPoints = 100;
+        this.lastRockDamage = 0;
+        this.lastHaleRestore = 0;
+        this.deliveredHales = 0;
+        this.scoreTime = 0;
+        this.dropZoneActive = false;
+        this.dropZoneStatus = 'Outside';
 
         this.cameraView = 'Orbit';
         this.cameraYaw = 0;
@@ -374,6 +385,13 @@ export class MyScene extends CGFscene {
                 emission: [0.6, 0, 0, 1],
                 shininess: 10
             }),
+            dropZoneActive: this.createMaterial({
+                ambient: [0.05, 0.8, 0.25, 1],
+                diffuse: [0.10, 1.0, 0.35, 1],
+                specular: [0.15, 0.45, 0.15, 1],
+                emission: [0.02, 0.7, 0.18, 1],
+                shininess: 14
+            }),
             rocks: this.textures.rocks.map((texture, index) => this.createMaterial({
                 ambient: index === 0 ? [0.50, 0.56, 0.42, 1] : [0.52, 0.50, 0.46, 1],
                 diffuse: index === 1 ? [0.95, 0.91, 0.84, 1] : [0.82, 0.79, 0.70, 1],
@@ -483,8 +501,9 @@ export class MyScene extends CGFscene {
         this.barn = new MyBarn(this);
         this.barnFoundation = new MyUnitCubeQuad(this);
         this.fence = new MyFence(this);
-        this.dropZone = new MyDropZone(this, DROP_ZONE_RADIUS, 64, 0.72);
+        this.dropZone = new MyDropZone(this, DROP_ZONE_RADIUS, 64, 0.90);
         this.updateTerrainBoundObjects();
+        this.updateDropZoneState();
         this.controlPointMarker = new MyHalfSphere(this, 0.3, 8, 4, 0);
     }
 
@@ -646,6 +665,12 @@ export class MyScene extends CGFscene {
         const dz = this.wagon.position.z - DROP_ZONE_Z;
         return Math.sqrt(dx * dx + dz * dz) <= DROP_ZONE_RADIUS;
     }
+
+    updateDropZoneState() {
+        this.dropZoneActive = this.isInDropZone();
+        this.dropZoneStatus = this.dropZoneActive ? 'Inside' : 'Outside';
+    }
+
     getTargetHale(interactionRadius = 4.0) {
         return this.haleField ? this.haleField.getTarget(this.wagon, interactionRadius) : null;
     }
@@ -791,7 +816,13 @@ export class MyScene extends CGFscene {
                 : Math.abs(crossX) <= halfWidth;
 
             if (!withinWallSpan) continue;
-            if (wall.door && Math.abs(vehicleCenterX - BARN_X) <= doorHalfWidth) continue;
+            if (
+                wall.door &&
+                Math.abs(crossX) <= doorHalfWidth &&
+                Math.abs(vehicleCenterX - BARN_X) <= doorHalfWidth
+            ) {
+                continue;
+            }
 
             return true;
         }
@@ -825,6 +856,7 @@ export class MyScene extends CGFscene {
             if (crossedBlockedWall) {
                 this.wagon.position.x = previousWagonPose.x;
                 this.wagon.position.z = previousWagonPose.z;
+                this.wagon.orientation = previousWagonPose.orientation;
 
                 if (typeof this.wagon.onRockCollision === 'function') {
                     this.wagon.onRockCollision();
@@ -854,7 +886,10 @@ export class MyScene extends CGFscene {
             const nearBackWall = localZ < -halfDepth + wallBand;
             const nearRightWall = localX > halfWidth - wallBand;
             const nearLeftWall = localX < -halfWidth + wallBand;
-            const alignedWithDoor = Math.abs(vehicleCenterX - BARN_X) <= doorHalfWidth;
+            const alignedWithDoor = (
+                Math.abs(localX) <= doorHalfWidth &&
+                Math.abs(vehicleCenterX - BARN_X) <= doorHalfWidth
+            );
 
             if (nearFrontWall && !alignedWithDoor) {
                 correctionZ = Math.min(correctionZ, halfDepth + radius - localZ);
@@ -1262,12 +1297,23 @@ export class MyScene extends CGFscene {
             z: this.wagon.position.z,
             orientation: this.wagon.orientation
         };
-        this.wagon.update(deltaTime, this.keys, this.hale, speedMult, this.isInDropZone());
+        const wasInDropZone = this.isInDropZone();
+        const carriedHalesBefore = this.wagon.carriedHale.length;
+
+        this.wagon.update(deltaTime, this.keys, this.hale, speedMult, wasInDropZone);
+
+        const deliveredNow = Math.max(0, carriedHalesBefore - this.wagon.carriedHale.length);
+        if (wasInDropZone && deliveredNow > 0) {
+            this.deliveredHales += deliveredNow;
+        }
+
         this.checkRockCollisions();
         this.checkBarnCollision(previousWagonPose);
         this.updateWagonTerrainPose();
         this.updateCameraForCurrentView();
         this.updateCameraLookControls(deltaTime);
+        this.updateDropZoneState();
+        this.scoreTime += deltaTime / 1000;
 
         if (this.haleField) {
             this.haleField.update(t);
@@ -1534,16 +1580,16 @@ export class MyScene extends CGFscene {
     displayFences() {
         if (!this.fence) return;
 
-        const foundationTopY = this.getBarnFoundationTopY();
         const barnLeftX = BARN_X - BARN_FOOTPRINT_WIDTH / 2;
         const barnBackZ = BARN_Z - BARN_FOOTPRINT_DEPTH / 2;
         const barnFrontZ = BARN_Z + BARN_FOOTPRINT_DEPTH / 2;
-        const fenceWidth = 14;
-        const spacing = 2;
-        const rightX = barnLeftX;
-        const leftX = barnLeftX - fenceWidth;
+        const fenceWidth = FENCE_WIDTH;
+        const spacing = FENCE_SPACING;
+        const rightX = barnLeftX - FENCE_BARN_GAP;
+        const leftX = rightX - fenceWidth;
         const backZ = barnBackZ;
         const frontZ = barnFrontZ;
+        const gateHalfWidth = FENCE_GATE_WIDTH / 2;
 
         for (let z = backZ; z <= frontZ; z += spacing) {
             this.pushMatrix();
@@ -1554,7 +1600,9 @@ export class MyScene extends CGFscene {
         }
 
         for (let x = leftX; x <= rightX; x += spacing) {
-            const y = x === rightX ? foundationTopY : this.getTerrainHeightAt(x, frontZ);
+            if (Math.abs(x - DROP_ZONE_X) <= gateHalfWidth) continue;
+
+            const y = this.getTerrainHeightAt(x, frontZ);
 
             this.pushMatrix();
             this.translate(x, y, frontZ);
@@ -1563,7 +1611,7 @@ export class MyScene extends CGFscene {
         }
 
         for (let x = leftX; x <= rightX; x += spacing) {
-            const y = x === rightX ? foundationTopY : this.getTerrainHeightAt(x, backZ);
+            const y = this.getTerrainHeightAt(x, backZ);
 
             this.pushMatrix();
             this.translate(x, y, backZ);
@@ -1593,7 +1641,7 @@ export class MyScene extends CGFscene {
         this.gl.disable(this.gl.CULL_FACE);
         this.gl.enable(this.gl.POLYGON_OFFSET_FILL);
         this.gl.polygonOffset(-2, -4);
-        this.materials.dropZone.apply();
+        (this.dropZoneActive ? this.materials.dropZoneActive : this.materials.dropZone).apply();
         this.translate(DROP_ZONE_X, 0, DROP_ZONE_Z);
         this.dropZone.display();
         this.gl.disable(this.gl.POLYGON_OFFSET_FILL);

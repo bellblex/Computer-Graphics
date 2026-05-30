@@ -12,6 +12,7 @@ export class MyInterface extends CGFinterface {
         this.gui.width = 340;
 
         this.addViewControls();
+        this.addGameStateControls();
         this.addSunControls();
         this.addSceneControls();
 
@@ -45,6 +46,19 @@ export class MyInterface extends CGFinterface {
         folder.add(this.scene, 'sunSize', 5, 15)
             .name('Size')
             .onChange(() => this.scene.updateSunSize());
+
+        folder.open();
+    }
+
+    addGameStateControls() {
+        const folder = this.gui.addFolder('Game state');
+
+        folder.add(this.scene, 'healthPoints').name('Health points').listen();
+        folder.add(this.scene, 'lastRockDamage').name('Rock damage').listen();
+        folder.add(this.scene, 'lastHaleRestore').name('Hay restored').listen();
+        folder.add(this.scene, 'deliveredHales').name('Delivered bales').listen();
+        folder.add(this.scene, 'scoreTime').name('Score time').listen();
+        folder.add(this.scene, 'dropZoneStatus').name('Drop zone').listen();
 
         folder.open();
     }

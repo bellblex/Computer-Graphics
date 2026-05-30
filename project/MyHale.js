@@ -35,6 +35,14 @@ export class MyHale extends CGFobject {
         this.arrowMaterial.setDiffuse(1.0, 0.0, 0.0, 1.0);
         this.arrowMaterial.setSpecular(0.2, 0.2, 0.2, 1.0);
         this.arrowMaterial.setShininess(10.0);
+
+        this.targetMaterial = new CGFappearance(this.scene);
+        this.targetMaterial.setAmbient(0.95, 0.72, 0.28, 0.45);
+        this.targetMaterial.setDiffuse(1.0, 0.78, 0.32, 0.30);
+        this.targetMaterial.setSpecular(0.35, 0.28, 0.12, 0.6);
+        this.targetMaterial.setShininess(20.0);
+        this.targetMaterial.loadTexture('textures/hay.png');
+        this.targetMaterial.setTextureWrap('REPEAT', 'REPEAT');
     }
 
     drawArrow() {
@@ -66,29 +74,37 @@ export class MyHale extends CGFobject {
         this.arrowBob = Math.sin(t * 0.003) * 0.3;
     }
 
-    display(isPickedUp = false) {
+    display(isPickedUp = false, isTarget = false, isVisible = true) {
         this.scene.gl.disable(this.scene.gl.CULL_FACE);
 
-        this.hayMaterial.apply();
-        this.scene.pushMatrix();
-        this.scene.translate(0, 0.75, 0);
-        this.scene.scale(2, 1.5, 1.2);
-        this.cube.display();
-        this.scene.popMatrix();
+        const showBody = isPickedUp || isVisible;
 
-        this.hayEndMaterial.apply();
+        if (!isPickedUp && isVisible && isTarget) {
+            this.drawTargetPulse();
+        }
 
-        this.scene.pushMatrix();
-        this.scene.translate(-0.5, 0.75, 0);
-        this.scene.scale(0.08, 1.52, 1.22);
-        this.cube.display();
-        this.scene.popMatrix();
+        if (showBody) {
+            this.hayMaterial.apply();
+            this.scene.pushMatrix();
+            this.scene.translate(0, 0.75, 0);
+            this.scene.scale(2, 1.5, 1.2);
+            this.cube.display();
+            this.scene.popMatrix();
 
-        this.scene.pushMatrix();
-        this.scene.translate(0.5, 0.75, 0);
-        this.scene.scale(0.08, 1.52, 1.22);
-        this.cube.display();
-        this.scene.popMatrix();
+            this.hayEndMaterial.apply();
+
+            this.scene.pushMatrix();
+            this.scene.translate(-0.5, 0.75, 0);
+            this.scene.scale(0.08, 1.52, 1.22);
+            this.cube.display();
+            this.scene.popMatrix();
+
+            this.scene.pushMatrix();
+            this.scene.translate(0.5, 0.75, 0);
+            this.scene.scale(0.08, 1.52, 1.22);
+            this.cube.display();
+            this.scene.popMatrix();
+        }
 
         if (!isPickedUp) {
             this.drawArrow();
@@ -96,4 +112,23 @@ export class MyHale extends CGFobject {
 
         this.scene.gl.enable(this.scene.gl.CULL_FACE);
     }
+
+    drawTargetPulse() {
+        const pulse = 1.0 + 0.06 * Math.sin(performance.now() * 0.008);
+
+        this.scene.gl.enable(this.scene.gl.BLEND);
+        this.scene.gl.blendFunc(
+            this.scene.gl.SRC_ALPHA,
+            this.scene.gl.ONE_MINUS_SRC_ALPHA
+        );
+
+        this.targetMaterial.apply();
+
+        this.scene.pushMatrix();
+        this.scene.translate(0, 0.75, 0);
+        this.scene.scale(2.22 * pulse, 1.62 * pulse, 1.32 * pulse);
+        this.cube.display();
+        this.scene.popMatrix();
+    }
+
 }

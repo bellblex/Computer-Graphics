@@ -1,0 +1,78 @@
+import { MyHale } from './MyHale.js';
+
+export class MyHaleField {
+    constructor(scene, config) {
+        this.scene = scene;
+        this.config = config;
+        this.items = [];
+    }
+
+    regenerate() {
+        this.items = [];
+
+        for (let i = 0, attempts = 0; i < this.config.count && attempts < this.config.count * 8; attempts++) {
+            const t0 = this.scene.randHash(attempts, 40);
+            const t1 = this.scene.randHash(attempts, 41);
+            const angle = t0 * 2 * Math.PI;
+            const distance = Math.sqrt(t1) * this.scene.panoramaSize * 0.48;
+            const x = Math.cos(angle) * distance;
+            const z = Math.sin(angle) * distance;
+
+            if (this.scene.isOnPath(x, z, 1.5)) continue;
+            if (this.scene.isOnBarnFoundation(x, z)) continue;
+            if (Math.hypot(x - this.config.dropZoneX, z - this.config.dropZoneZ) < this.config.dropZoneRadius + 2.0) continue;
+
+            this.items.push({ obj: new MyHale(this.scene), x, z, isPickedUp: false });
+            i++;
+        }
+
+        return this.items;
+    }
+
+    getTarget(wagon, interactionRadius = 4.0) {
+        if (!wagon) return null;
+
+        let closestHale = null;
+        let closestDistance = interactionRadius;
+
+        for (const haleItem of this.items) {
+            if (haleItem.isPickedUp) continue;
+
+            const dx = wagon.position.x - haleItem.x;
+            const dz = wagon.position.z - haleItem.z;
+            const distance = Math.sqrt(dx * dx + dz * dz);
+
+            if (distance < closestDistance) {
+                closestDistance = distance;
+                closestHale = haleItem;
+            }
+        }
+
+        return closestHale;
+    }
+
+    update(t) {
+        for (const haleItem of this.items) {
+            haleItem.obj.update(t);
+        }
+    }
+
+    display(wagon) {
+        if (!wagon) return;
+
+        const targetHale = this.getTarget(wagon, this.config.visibilityRadius);
+
+        for (const haleData of this.items) {
+            if (haleData.isPickedUp) continue;
+
+            const isVisible = true;
+            const isTarget = haleData === targetHale;
+            const y = this.scene.getTerrainHeightAt(haleData.x, haleData.z) + this.config.heightOffset;
+
+            this.scene.pushMatrix();
+            this.scene.translate(haleData.x, y, haleData.z);
+            haleData.obj.display(false, isTarget, isVisible);
+            this.scene.popMatrix();
+        }
+    }
+}

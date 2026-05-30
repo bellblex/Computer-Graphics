@@ -3,14 +3,13 @@ import { MySun } from './MySun.js';
 import { MyHalfSphere } from './MyHalfSphere.js';
 import { MyPlane } from './MyPlane.js';
 import { MyRock } from './MyRock.js';
-import { MyFlower } from './MyFlower.js';
-import { MyGrassPatch } from './MyGrassPatch.js';
 import { MyPath, PATH_CONTROL_POINTS } from './MyPath.js';
 import { MyWagon } from './MyWagon.js';
 import { MyBarn } from './MyBarn.js';
-import { MyHale } from './MyHale.js';
 import { MyFence } from './MyFence.js';
 import { MyDropZone } from './MyDropZone.js';
+import { MyFloraField } from './MyFloraField.js';
+import { MyHaleField } from './MyHaleField.js';
 import { MyUnitCubeQuad } from '../tp4/MyUnitCubeQuad.js';
 
 const DEG_TO_RAD = Math.PI / 180;
@@ -62,6 +61,8 @@ const BRANCH_Z_CONTROL_POINTS = [
 const TERRAIN_DIVISIONS = 120;
 const CAMERA_TERRAIN_CLEARANCE = 2.5;
 const ROCK_VARIANT_COUNT = 10;
+const ROCK_COLLISION_PADDING = 0.55;
+const ROCK_VISIBILITY_LIFT = 0.22;
 const PATH_HEIGHT_OFFSET = 0.18;
 const PATH_STEPS_PER_SEGMENT = 36;
 const PATH_WIDTH_SEGMENTS = 12;
@@ -80,26 +81,27 @@ const WAGON_HEIGHT_OFFSET = 2.1;
 const WAGON_SLOPE_HALF_LENGTH = 2.6;
 const WAGON_SLOPE_HALF_WIDTH = 1.5;
 const WAGON_MAX_TILT = 0.38;
+const WAGON_CAMERA_FOCUS_HEIGHT = 2.4;
 const HALE_HEIGHT_OFFSET = 0.15;
 const DROP_ZONE_RADIUS = 8;
-const DROP_ZONE_HEIGHT_OFFSET = 1;
+const DROP_ZONE_HEIGHT_OFFSET = 0.5;
 const BARN_X = -25;
 const BARN_Z = 15;
 const BARN_SCALE = 1.8;
-
-// tune these two values until the grey concrete matches the barn base
 const BARN_MODEL_WIDTH = 9.2;
 const BARN_MODEL_DEPTH = 6.6;
-
 const BARN_FOOTPRINT_WIDTH = BARN_MODEL_WIDTH * BARN_SCALE;
 const BARN_FOOTPRINT_DEPTH = BARN_MODEL_DEPTH * BARN_SCALE;
-
 const BARN_FOUNDATION_MARGIN = 0.0;
 const BARN_FOUNDATION_CLEARANCE = 0.08;
 const BARN_FOUNDATION_MIN_THICKNESS = 0.45;
 const BARN_DOOR_WIDTH = 3.6 * BARN_SCALE;
+const BARN_DOOR_COLLISION_CLEARANCE = 1.2;
 const BARN_WAGON_COLLISION_RADIUS = 0.45;
 const BARN_WALL_COLLISION_THICKNESS = 0.35;
+const WAGON_START_X = BARN_X;
+const WAGON_START_Z = BARN_Z - BARN_FOOTPRINT_DEPTH / 2 + 3.3;
+const WAGON_START_ORIENTATION = 0;
 const DROP_ZONE_X = BARN_X + BARN_FOOTPRINT_WIDTH * 0.1;
 const DROP_ZONE_Z = BARN_Z + BARN_FOOTPRINT_DEPTH / 2 + DROP_ZONE_RADIUS * 1.5;
 const WAGON_BARN_COLLISION_POINTS = [
@@ -199,10 +201,13 @@ export class MyScene extends CGFscene {
         this.cloudIntensityVariation = 1.5;
         this.rockCount = 35;
         this.rockSeed = 37;
-        this.rockMinScale = 0.35;
-        this.rockMaxScale = 1.55;
+        this.rockMinScale = 0.45;
+        this.rockMaxScale = 1.75;
 
         this.cameraView = 'Orbit';
+        this.cameraYaw = 0;
+        this.cameraPitch = 0;
+        this.cameraLookDistance = 80;
         this.groundYaw = 0;
         this.groundPitch = 18;
         this.resetCamera = this.resetCamera.bind(this);
@@ -212,13 +217,51 @@ export class MyScene extends CGFscene {
         document.addEventListener('keydown', (e) => {
             this.keys[e.code] = true;
 
-            if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyP', 'KeyL'].includes(e.code)) {
+            if ([
+                'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyP', 'KeyL',
+                'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'
+            ].includes(e.code)) {
+                e.preventDefault();
+
                 if (document.activeElement && document.activeElement.blur) {
                     document.activeElement.blur();
                 }
             }
         });
         document.addEventListener('keyup', (e) => this.keys[e.code] = false);
+    }
+
+    updateCameraLookControls(deltaTime) {
+        const dt = deltaTime / 1000;
+        const lookSpeed = 65; // degrees per second
+
+        let changed = false;
+
+        if (this.keys['ArrowLeft']) {
+            this.cameraYaw -= lookSpeed * dt;
+            changed = true;
+        }
+
+        if (this.keys['ArrowRight']) {
+            this.cameraYaw += lookSpeed * dt;
+            changed = true;
+        }
+
+        if (this.keys['ArrowUp']) {
+            this.cameraPitch += lookSpeed * dt;
+            changed = true;
+        }
+
+        if (this.keys['ArrowDown']) {
+            this.cameraPitch -= lookSpeed * dt;
+            changed = true;
+        }
+
+        this.cameraPitch = clamp(this.cameraPitch, -85, 85);
+
+        if (changed) {
+            this.applyCameraLookFromAngles();
+        }
     }
 
     initCamera() {
@@ -408,12 +451,35 @@ export class MyScene extends CGFscene {
         this.initPath();
         this.updateTerrainBoundObjects();
         this.rockVariants = this.createRockVariants();
+        this.floraField = new MyFloraField(this, {
+            plantHeightOffset: PLANT_HEIGHT_OFFSET,
+            baseFlowerCount: BASE_FLOWER_COUNT,
+            maxFlowerCount: MAX_FLOWER_COUNT,
+            baseGrassPatchCount: BASE_GRASS_PATCH_COUNT,
+            maxGrassPatchCount: MAX_GRASS_PATCH_COUNT,
+            baseGrassClusterCount: BASE_GRASS_CLUSTER_COUNT,
+            maxGrassClusterCount: MAX_GRASS_CLUSTER_COUNT,
+            dropZoneX: DROP_ZONE_X,
+            dropZoneZ: DROP_ZONE_Z,
+            dropZoneRadius: DROP_ZONE_RADIUS,
+            featureFlowerSpots: FEATURE_FLOWER_SPOTS,
+            featureGrassSpots: FEATURE_GRASS_SPOTS
+        });
+        this.haleField = new MyHaleField(this, {
+            count: HALE_COUNT,
+            heightOffset: HALE_HEIGHT_OFFSET,
+            visibilityRadius: 12.0,
+            dropZoneX: DROP_ZONE_X,
+            dropZoneZ: DROP_ZONE_Z,
+            dropZoneRadius: DROP_ZONE_RADIUS
+        });
         this.generateRocks();
         this.initFlowers();
         this.initGrass();
         this.generateHales();
 
         this.wagon = new MyWagon(this);
+        this.setInitialWagonPose();
         this.barn = new MyBarn(this);
         this.barnFoundation = new MyUnitCubeQuad(this);
         this.fence = new MyFence(this);
@@ -492,6 +558,16 @@ export class MyScene extends CGFscene {
         return this.getTerrainHeightAt(x, z);
     }
 
+    setInitialWagonPose() {
+        if (!this.wagon) return;
+
+        this.wagon.position.x = WAGON_START_X;
+        this.wagon.position.z = WAGON_START_Z;
+        this.wagon.orientation = WAGON_START_ORIENTATION;
+        this.wagon.speed = 0;
+        this.updateWagonTerrainPose();
+    }
+
     updateTerrainBoundObjects() {
         for (const path of this.getPaths()) {
             if (path && typeof path.setHeightProvider === 'function') {
@@ -529,149 +605,21 @@ export class MyScene extends CGFscene {
     }
 
     initFlowers() {
-        const palette = [
-            { petal: [1.00, 0.38, 0.60], center: [1.00, 0.85, 0.30] },
-            { petal: [1.00, 0.50, 0.18], center: [1.00, 0.80, 0.00] }
-        ];
+        if (!this.floraField) return;
 
-        this.flowers = [];
-        const count = this.getScaledElementCount(BASE_FLOWER_COUNT, MAX_FLOWER_COUNT);
-
-        for (let i = 0; i < count; i++) {
-            const t0 = this.randHash(i, 10);
-            const t1 = this.randHash(i, 11);
-            const t2 = this.randHash(i, 12);
-            const t3 = this.randHash(i, 13);
-            const t4 = this.randHash(i, 14);
-            const angle = t0 * 2 * Math.PI;
-            const minRadius = 3;
-            const maxRadius = this.panoramaSize * 0.82;
-            const radius = minRadius + t1 * (maxRadius - minRadius);
-            const x = radius * Math.cos(angle);
-            const z = radius * Math.sin(angle);
-
-            if (this.isOnPath(x, z, 0.5)) continue;
-
-            const col = palette[Math.floor(t4 * palette.length)];
-            this.flowers.push({
-                flower: new MyFlower(this, {
-                    stemHeight: 0.4 + t2 * 0.6,
-                    scale: 0.30 + t3 * 0.45,
-                    petalCount: 5 + Math.floor(t4 * 4),
-                    petalColor: col.petal,
-                    centerColor: col.center
-                }),
-                x,
-                z,
-                rotY: t0 * Math.PI * 2
-            });
-        }
-
-        for (let i = 0; i < FEATURE_FLOWER_SPOTS.length; i++) {
-            const spot = FEATURE_FLOWER_SPOTS[i];
-            const col = palette[i % palette.length];
-            this.flowers.push({
-                flower: new MyFlower(this, {
-                    stemHeight: 0.75,
-                    scale: 0.9,
-                    petalCount: 7,
-                    petalColor: col.petal,
-                    centerColor: col.center
-                }),
-                x: spot.x,
-                z: spot.z,
-                rotY: i * 0.7
-            });
-        }
+        this.floraField.initFlowers();
+        this.flowers = this.floraField.flowers;
     }
 
     initGrass() {
-        this.grassPatches = [];
-        const scatteredCount = this.getScaledElementCount(BASE_GRASS_PATCH_COUNT, MAX_GRASS_PATCH_COUNT);
-        const clusterCount = this.getScaledElementCount(BASE_GRASS_CLUSTER_COUNT, MAX_GRASS_CLUSTER_COUNT);
+        if (!this.floraField) return;
 
-        const addGrassPatch = (x, z, seed, t2, t3, spreadScale = 1) => {
-            const spread = (2.0 + t3 * 2.4) * spreadScale;
-
-            if (this.isOnPath(x, z, spread * 0.45)) return;
-            if (Math.hypot(x - DROP_ZONE_X, z - DROP_ZONE_Z) < DROP_ZONE_RADIUS + spread) return;
-            if (this.isOnBarnFoundation(x, z)) return;
-
-            const isDead = t2 < 0.22;
-            this.grassPatches.push({
-                patch: new MyGrassPatch(this, {
-                    bladeCount: 24 + Math.floor(t3 * 20),
-                    spread,
-                    height: 0.35 + t3 * 0.45,
-                    isDead,
-                    seed
-                }),
-                x,
-                z,
-                isDead
-            });
-        };
-
-        for (let i = 0; i < scatteredCount; i++) {
-            const t0 = this.randHash(i, 20);
-            const t1 = this.randHash(i, 21);
-            const t2 = this.randHash(i, 22);
-            const t3 = this.randHash(i, 23);
-            const angle = t0 * 2 * Math.PI;
-            const minRadius = 2;
-            const maxRadius = this.panoramaSize * 0.86;
-            const radius = minRadius + t1 * (maxRadius - minRadius);
-            const x = radius * Math.cos(angle);
-            const z = radius * Math.sin(angle);
-
-            addGrassPatch(x, z, i * 13, t2, t3);
-        }
-
-        for (let c = 0; c < clusterCount; c++) {
-            const t0 = this.randHash(c, 120);
-            const t1 = this.randHash(c, 121);
-            const t2 = this.randHash(c, 122);
-            const angle = t0 * 2 * Math.PI;
-            const radius = 4 + t1 * this.panoramaSize * 0.80;
-            const centerX = Math.cos(angle) * radius;
-            const centerZ = Math.sin(angle) * radius;
-            const patchesInCluster = 3 + Math.floor(this.randHash(c, 123) * 5);
-            const clusterRadius = 2.0 + this.randHash(c, 124) * 5.5;
-
-            for (let j = 0; j < patchesInCluster; j++) {
-                const seed = c * 97 + j * 17;
-                const localAngle = this.randHash(seed, 125) * Math.PI * 2;
-                const localRadius = Math.sqrt(this.randHash(seed, 126)) * clusterRadius;
-                const x = centerX + Math.cos(localAngle) * localRadius;
-                const z = centerZ + Math.sin(localAngle) * localRadius;
-                addGrassPatch(x, z, 2000 + seed, t2, this.randHash(seed, 127), 0.72);
-            }
-        }
-
-        for (let i = 0; i < FEATURE_GRASS_SPOTS.length; i++) {
-            const spot = FEATURE_GRASS_SPOTS[i];
-            addGrassPatch(spot.x, spot.z, 1000 + i * 17, 0.5, 0.95, 0.9);
-        }
+        this.floraField.initGrass();
+        this.grassPatches = this.floraField.grassPatches;
     }
 
     generateHales() {
-        this.hale = [];
-
-        for (let i = 0, attempts = 0; i < HALE_COUNT && attempts < HALE_COUNT * 8; attempts++) {
-            const t0 = this.randHash(attempts, 40);
-            const t1 = this.randHash(attempts, 41);
-            const angle = t0 * 2 * Math.PI;
-            const distance = Math.sqrt(t1) * this.panoramaSize * 0.48;
-            const x = Math.cos(angle) * distance;
-            const z = Math.sin(angle) * distance;
-
-            if (this.isOnPath(x, z, 1.5)) continue;
-            if (this.isOnBarnFoundation(x, z)) continue;
-            if (Math.hypot(x - DROP_ZONE_X, z - DROP_ZONE_Z) < DROP_ZONE_RADIUS + 2.0) continue;
-
-            this.hale.push({ obj: new MyHale(this), x, z, isPickedUp: false });
-            i++;
-        }
+        this.hale = this.haleField ? this.haleField.regenerate() : [];
     }
 
     isOnPath(x, z, buffer = 0) {
@@ -697,6 +645,9 @@ export class MyScene extends CGFscene {
         const dx = this.wagon.position.x - DROP_ZONE_X;
         const dz = this.wagon.position.z - DROP_ZONE_Z;
         return Math.sqrt(dx * dx + dz * dz) <= DROP_ZONE_RADIUS;
+    }
+    getTargetHale(interactionRadius = 4.0) {
+        return this.haleField ? this.haleField.getTarget(this.wagon, interactionRadius) : null;
     }
 
     createRockVariants() {
@@ -747,7 +698,7 @@ export class MyScene extends CGFscene {
                 tiltX: (random() - 0.5) * 0.08,
                 tiltZ: (random() - 0.5) * 0.08,
                 scaleX: baseScale * (0.65 + random() * 0.65),
-                scaleY: baseScale * (0.42 + random() * 0.58),
+                scaleY: baseScale * (0.62 + random() * 0.70),
                 scaleZ: baseScale * (0.62 + random() * 0.70),
                 variantIndex: Math.floor(random() * this.rockVariants.length)
             });
@@ -758,16 +709,35 @@ export class MyScene extends CGFscene {
         if (!this.rocks || !this.wagon) return;
 
         for (const rock of this.rocks) {
-            const collisionRadius = Math.max(rock.scaleX, rock.scaleZ) * 1.1;
-            const dx = this.wagon.position.x - rock.x;
-            const dz = this.wagon.position.z - rock.z;
-            const dist = Math.sqrt(dx * dx + dz * dz);
+            const collisionRadius = Math.max(rock.scaleX, rock.scaleZ) * 1.08 + ROCK_COLLISION_PADDING;
+            let bestCorrection = null;
 
-            if (dist > 0 && dist < collisionRadius) {
-                const nx = dx / dist;
-                const nz = dz / dist;
-                this.wagon.position.x = rock.x + nx * collisionRadius;
-                this.wagon.position.z = rock.z + nz * collisionRadius;
+            for (const point of this.getWagonBarnCollisionWorldPoints({
+                x: this.wagon.position.x,
+                z: this.wagon.position.z,
+                orientation: this.wagon.orientation
+            })) {
+                const dx = point.x - rock.x;
+                const dz = point.z - rock.z;
+                const dist = Math.sqrt(dx * dx + dz * dz);
+
+                if (dist <= 0 || dist >= collisionRadius) continue;
+
+                const penetration = collisionRadius - dist;
+                const correction = {
+                    x: (dx / dist) * penetration,
+                    z: (dz / dist) * penetration,
+                    penetration
+                };
+
+                if (!bestCorrection || correction.penetration > bestCorrection.penetration) {
+                    bestCorrection = correction;
+                }
+            }
+
+            if (bestCorrection) {
+                this.wagon.position.x += bestCorrection.x;
+                this.wagon.position.z += bestCorrection.z;
 
                 if (typeof this.wagon.onRockCollision === 'function') {
                     this.wagon.onRockCollision();
@@ -788,7 +758,7 @@ export class MyScene extends CGFscene {
         }));
     }
 
-    crossesBarnWall(prevPoint, currentPoint, halfWidth, halfDepth, doorHalfWidth) {
+    crossesBarnWall(prevPoint, currentPoint, halfWidth, halfDepth, doorHalfWidth, vehicleCenterX) {
         const prevX = prevPoint.x - BARN_X;
         const prevZ = prevPoint.z - BARN_Z;
         const currentX = currentPoint.x - BARN_X;
@@ -821,7 +791,7 @@ export class MyScene extends CGFscene {
                 : Math.abs(crossX) <= halfWidth;
 
             if (!withinWallSpan) continue;
-            if (wall.door && Math.abs(crossX) <= doorHalfWidth) continue;
+            if (wall.door && Math.abs(vehicleCenterX - BARN_X) <= doorHalfWidth) continue;
 
             return true;
         }
@@ -836,7 +806,8 @@ export class MyScene extends CGFscene {
         const halfDepth = BARN_FOOTPRINT_DEPTH / 2;
         const radius = BARN_WAGON_COLLISION_RADIUS;
         const wallBand = BARN_WALL_COLLISION_THICKNESS + radius;
-        const doorHalfWidth = Math.max(0, BARN_DOOR_WIDTH / 2 - radius);
+        const doorHalfWidth = Math.max(0, BARN_DOOR_WIDTH / 2 + BARN_DOOR_COLLISION_CLEARANCE);
+        const vehicleCenterX = this.wagon.position.x;
         let correctionX = 0;
         let correctionZ = 0;
 
@@ -848,7 +819,7 @@ export class MyScene extends CGFscene {
                 orientation: this.wagon.orientation
             });
             const crossedBlockedWall = currentPoints.some((point, index) => (
-                this.crossesBarnWall(previousPoints[index], point, halfWidth, halfDepth, doorHalfWidth)
+                this.crossesBarnWall(previousPoints[index], point, halfWidth, halfDepth, doorHalfWidth, vehicleCenterX)
             ));
 
             if (crossedBlockedWall) {
@@ -883,7 +854,7 @@ export class MyScene extends CGFscene {
             const nearBackWall = localZ < -halfDepth + wallBand;
             const nearRightWall = localX > halfWidth - wallBand;
             const nearLeftWall = localX < -halfWidth + wallBand;
-            const alignedWithDoor = Math.abs(localX) <= doorHalfWidth;
+            const alignedWithDoor = Math.abs(vehicleCenterX - BARN_X) <= doorHalfWidth;
 
             if (nearFrontWall && !alignedWithDoor) {
                 correctionZ = Math.min(correctionZ, halfDepth + radius - localZ);
@@ -954,17 +925,29 @@ export class MyScene extends CGFscene {
         this.updateCameraClipping();
 
         if (view === 'Ground') {
-            this.setGroundLook();
+            const size = this.panoramaSize;
+            const eyeHeight = this.getGroundCameraHeight();
+
+            this.camera.setPosition(vec3.fromValues(0, eyeHeight, 0));
+            this.camera.setTarget(vec3.fromValues(0, eyeHeight, -size * 0.6));
+
+            this.syncCameraAnglesFromCurrentView();
             return;
         }
 
         if (view === 'Driver') {
             this.updateDriverCamera();
+            this.syncCameraAnglesFromCurrentView();
             return;
         }
 
         if (view === 'Chase') {
             this.updateChaseCamera();
+            this.syncCameraAnglesFromCurrentView();
+            return;
+        }
+
+        if (this.updateFollowCameraView(view, true)) {
             return;
         }
 
@@ -987,10 +970,53 @@ export class MyScene extends CGFscene {
         const selectedView = views[view] || views.Orbit;
         this.camera.setPosition(selectedView.position);
         this.camera.setTarget(selectedView.target);
+        this.syncCameraAnglesFromCurrentView();
     }
 
     resetCamera() {
         this.setCameraView(this.cameraView);
+    }
+
+    getWagonCameraFocus() {
+        if (!this.wagon) {
+            return vec3.fromValues(0, this.getMaxTerrainHeight() + WAGON_CAMERA_FOCUS_HEIGHT, 0);
+        }
+
+        return vec3.fromValues(
+            this.wagon.position.x,
+            this.wagon.position.y + WAGON_CAMERA_FOCUS_HEIGHT,
+            this.wagon.position.z
+        );
+    }
+
+    updateFollowCameraView(view = this.cameraView, syncAngles = false) {
+        if (!this.wagon || !['Orbit', 'Atmosphere', 'Top'].includes(view)) {
+            return false;
+        }
+
+        const size = this.panoramaSize;
+        const focus = this.getWagonCameraFocus();
+        const offsets = {
+            Orbit: vec3.fromValues(size * 0.95, size * 0.44, size * 0.95),
+            Atmosphere: vec3.fromValues(size * 0.35, size * 0.52, size * 0.95),
+            Top: vec3.fromValues(size * 0.02, size * 1.25, size * 0.02)
+        };
+        const offset = offsets[view];
+
+        this.camera.setPosition(vec3.fromValues(
+            focus[0] + offset[0],
+            focus[1] + offset[1],
+            focus[2] + offset[2]
+        ));
+        this.camera.setTarget(focus);
+
+        if (syncAngles) {
+            this.syncCameraAnglesFromCurrentView();
+        } else {
+            this.applyCameraLookFromAngles();
+        }
+
+        return true;
     }
 
     setGroundLook() {
@@ -1052,6 +1078,57 @@ export class MyScene extends CGFscene {
 
         this.camera.setPosition(vec3.fromValues(cameraX, cameraY, cameraZ));
         this.camera.setTarget(vec3.fromValues(targetX, targetY, targetZ));
+    }
+
+    updateCameraForCurrentView() {
+        if (this.cameraView === 'Driver') {
+            this.updateDriverCamera();
+            return;
+        }
+
+        if (this.cameraView === 'Chase') {
+            this.updateChaseCamera();
+        }
+    }
+
+    syncCameraAnglesFromCurrentView() {
+        if (!this.camera || !this.camera.position || !this.camera.target) return;
+
+        const dx = this.camera.target[0] - this.camera.position[0];
+        const dy = this.camera.target[1] - this.camera.position[1];
+        const dz = this.camera.target[2] - this.camera.position[2];
+
+        const horizontalDistance = Math.sqrt(dx * dx + dz * dz);
+
+        this.cameraYaw = Math.atan2(dx, -dz) / DEG_TO_RAD;
+        this.cameraPitch = Math.atan2(dy, horizontalDistance) / DEG_TO_RAD;
+
+        this.cameraLookDistance = Math.max(
+            10,
+            Math.sqrt(dx * dx + dy * dy + dz * dz)
+        );
+    }
+
+    applyCameraLookFromAngles() {
+        if (!this.camera || !this.camera.position) return;
+
+        const yaw = this.cameraYaw * DEG_TO_RAD;
+        const pitch = this.cameraPitch * DEG_TO_RAD;
+        const distance = this.cameraLookDistance || 80;
+
+        const position = this.camera.position;
+
+        const directionX = Math.sin(yaw) * Math.cos(pitch);
+        const directionY = Math.sin(pitch);
+        const directionZ = -Math.cos(yaw) * Math.cos(pitch);
+
+        const target = vec3.fromValues(
+            position[0] + directionX * distance,
+            position[1] + directionY * distance,
+            position[2] + directionZ * distance
+        );
+
+        this.camera.setTarget(target);
     }
 
     updateSunPosition() {
@@ -1189,11 +1266,11 @@ export class MyScene extends CGFscene {
         this.checkRockCollisions();
         this.checkBarnCollision(previousWagonPose);
         this.updateWagonTerrainPose();
-        this.updateDriverCamera();
-        this.updateChaseCamera();
+        this.updateCameraForCurrentView();
+        this.updateCameraLookControls(deltaTime);
 
-        for (const haleItem of this.hale) {
-            haleItem.obj.update(t);
+        if (this.haleField) {
+            this.haleField.update(t);
         }
     }
 
@@ -1263,7 +1340,6 @@ export class MyScene extends CGFscene {
         this.camera.setPosition(vec3.fromValues(position[0], minimumY, position[2]));
         this.camera.setTarget(vec3.fromValues(target[0], target[1] + yOffset, target[2]));
     }
-
     updateCloudShaderUniforms(timeFactor) {
         const cameraPosition = this.camera && this.camera.position
             ? this.camera.position
@@ -1379,7 +1455,7 @@ export class MyScene extends CGFscene {
                 const y = this.terrain.getHeightAtWorld(rock.x, rock.z);
 
                 this.pushMatrix();
-                this.translate(rock.x, y + Math.max(0.12, rock.scaleY * 0.30), rock.z);
+                this.translate(rock.x, y + Math.max(ROCK_VISIBILITY_LIFT, rock.scaleY * 0.24), rock.z);
                 this.rotate(rock.rotation, 0, 1, 0);
                 this.rotate(rock.tiltX, 1, 0, 0);
                 this.rotate(rock.tiltZ, 0, 0, 1);
@@ -1450,105 +1526,62 @@ export class MyScene extends CGFscene {
     }
 
     displayHales() {
-        for (const haleData of this.hale) {
-            if (haleData.isPickedUp) continue;
-            const y = this.getTerrainHeightAt(haleData.x, haleData.z) + HALE_HEIGHT_OFFSET;
+        if (this.haleField) {
+            this.haleField.display(this.wagon);
+        }
+    }
+
+    displayFences() {
+        if (!this.fence) return;
+
+        const foundationTopY = this.getBarnFoundationTopY();
+        const barnLeftX = BARN_X - BARN_FOOTPRINT_WIDTH / 2;
+        const barnBackZ = BARN_Z - BARN_FOOTPRINT_DEPTH / 2;
+        const barnFrontZ = BARN_Z + BARN_FOOTPRINT_DEPTH / 2;
+        const fenceWidth = 14;
+        const spacing = 2;
+        const rightX = barnLeftX;
+        const leftX = barnLeftX - fenceWidth;
+        const backZ = barnBackZ;
+        const frontZ = barnFrontZ;
+
+        for (let z = backZ; z <= frontZ; z += spacing) {
+            this.pushMatrix();
+            this.translate(leftX, this.getTerrainHeightAt(leftX, z), z);
+            this.rotate(Math.PI / 2, 0, 1, 0);
+            this.fence.display();
+            this.popMatrix();
+        }
+
+        for (let x = leftX; x <= rightX; x += spacing) {
+            const y = x === rightX ? foundationTopY : this.getTerrainHeightAt(x, frontZ);
 
             this.pushMatrix();
-            this.translate(haleData.x, y, haleData.z);
-            haleData.obj.display(haleData.isPickedUp);
+            this.translate(x, y, frontZ);
+            this.fence.display();
+            this.popMatrix();
+        }
+
+        for (let x = leftX; x <= rightX; x += spacing) {
+            const y = x === rightX ? foundationTopY : this.getTerrainHeightAt(x, backZ);
+
+            this.pushMatrix();
+            this.translate(x, y, backZ);
+            this.fence.display();
             this.popMatrix();
         }
     }
-displayFences() {
-    if (!this.fence) return;
-
-    const foundationTopY = this.getBarnFoundationTopY();
-
-    // Barn/concrete edges
-    const barnLeftX = BARN_X - BARN_FOOTPRINT_WIDTH / 2;
-    const barnBackZ = BARN_Z - BARN_FOOTPRINT_DEPTH / 2;
-    const barnFrontZ = BARN_Z + BARN_FOOTPRINT_DEPTH / 2;
-
-    // Fence pen dimensions
-    const fenceWidth = 14;
-    const spacing = 2;
-
-    // The fence is attached to the left side of the barn/concrete
-    const rightX = barnLeftX;
-    const leftX = barnLeftX - fenceWidth;
-
-    const backZ = barnBackZ;
-    const frontZ = barnFrontZ;
-
-    // Outer left side
-    for (let z = backZ; z <= frontZ; z += spacing) {
-        this.pushMatrix();
-        this.translate(leftX, this.getTerrainHeightAt(leftX, z), z);
-        this.rotate(Math.PI / 2, 0, 1, 0);
-        this.fence.display();
-        this.popMatrix();
-    }
-
-    // Front side, attached to barn/concrete front corner
-    for (let x = leftX; x <= rightX; x += spacing) {
-        this.pushMatrix();
-
-        const y = x === rightX
-            ? foundationTopY
-            : this.getTerrainHeightAt(x, frontZ);
-
-        this.translate(x, y, frontZ);
-        this.fence.display();
-        this.popMatrix();
-    }
-
-    // Back side, attached to barn/concrete back corner
-    for (let x = leftX; x <= rightX; x += spacing) {
-        this.pushMatrix();
-
-        const y = x === rightX
-            ? foundationTopY
-            : this.getTerrainHeightAt(x, backZ);
-
-        this.translate(x, y, backZ);
-        this.fence.display();
-        this.popMatrix();
-    }
-}
 
     displayFlowers() {
-        this.setActiveShader(this.defaultShader);
-
-        for (const item of this.flowers) {
-            const y = this.getTerrainHeightAt(item.x, item.z) + PLANT_HEIGHT_OFFSET;
-
-            this.pushMatrix();
-            this.translate(item.x, y, item.z);
-            this.rotate(item.rotY, 0, 1, 0);
-            item.flower.display();
-            this.popMatrix();
+        if (this.floraField) {
+            this.floraField.displayFlowers();
         }
     }
 
     displayGrass() {
-        const now = performance.now() / 1000.0;
-        this.setActiveShader(this.grassShader);
-        this.grassShader.setUniformsValues({ uTime: now });
-        this.gl.disable(this.gl.CULL_FACE);
-
-        for (const item of this.grassPatches) {
-            this.grassShader.setUniformsValues({ uIsDead: item.isDead ? 1.0 : 0.0 });
-            const y = this.getTerrainHeightAt(item.x, item.z) + PLANT_HEIGHT_OFFSET;
-
-            this.pushMatrix();
-            this.translate(item.x, y, item.z);
-            item.patch.display();
-            this.popMatrix();
+        if (this.floraField) {
+            this.floraField.displayGrass(this.grassShader);
         }
-
-        this.gl.enable(this.gl.CULL_FACE);
-        this.setActiveShader(this.defaultShader);
     }
 
     displayDropZone() {

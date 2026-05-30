@@ -28,14 +28,6 @@ export class MyInterface extends CGFinterface {
         folder.add(this.scene, 'resetCamera')
             .name('Reset preset');
 
-        folder.add(this.scene, 'groundYaw', -180, 180)
-            .name('Ground yaw')
-            .onChange(() => this.scene.setGroundLook());
-
-        folder.add(this.scene, 'groundPitch', -85, 85)
-            .name('Ground pitch')
-            .onChange(() => this.scene.setGroundLook());
-
         folder.open();
     }
 
@@ -80,14 +72,6 @@ export class MyInterface extends CGFinterface {
 
         folder.add(this.scene, 'rockSeed', 1, 999, 1)
             .name('Rock seed')
-            .onChange(() => this.scene.regenerateRocks());
-
-        folder.add(this.scene, 'rockMinScale', 0.2, 2)
-            .name('Rock min size')
-            .onChange(() => this.scene.regenerateRocks());
-
-        folder.add(this.scene, 'rockMaxScale', 0.5, 5)
-            .name('Rock max size')
             .onChange(() => this.scene.regenerateRocks());
 
         folder.add(this.scene, 'displayTexturedClouds')

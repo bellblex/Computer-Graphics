@@ -780,10 +780,7 @@ export class MyScene extends CGFscene {
                 this.wagon.position.x = previousWagonPose.x;
                 this.wagon.position.z = previousWagonPose.z;
                 this.wagon.orientation = previousWagonPose.orientation;
-
-                if (typeof this.wagon.onRockCollision === 'function') {
-                    this.wagon.onRockCollision();
-                }
+                this.wagon.speed = 0;
                 return;
             }
         }
@@ -829,10 +826,7 @@ export class MyScene extends CGFscene {
 
         this.wagon.position.x += correctionX;
         this.wagon.position.z += correctionZ;
-
-        if (typeof this.wagon.onRockCollision === 'function') {
-            this.wagon.onRockCollision();
-        }
+        this.wagon.speed = 0;
     }
 
     updateWagonTerrainPose() {
@@ -864,7 +858,15 @@ export class MyScene extends CGFscene {
         const pitch = Math.atan2(backHeight - frontHeight, WAGON_SLOPE_HALF_LENGTH * 2);
         const roll = Math.atan2(leftHeight - rightHeight, WAGON_SLOPE_HALF_WIDTH * 2);
 
-        this.wagon.position.y = this.getDriveSurfaceHeightAt(x, z) + WAGON_HEIGHT_OFFSET;
+        const supportHeight = Math.max(
+            this.getDriveSurfaceHeightAt(x, z),
+            frontHeight,
+            backHeight,
+            rightHeight,
+            leftHeight
+        );
+
+        this.wagon.position.y = supportHeight + WAGON_HEIGHT_OFFSET;
         this.wagon.pitch = clamp(pitch, -WAGON_MAX_TILT, WAGON_MAX_TILT);
         this.wagon.roll = clamp(roll, -WAGON_MAX_TILT, WAGON_MAX_TILT);
     }

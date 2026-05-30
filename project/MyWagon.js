@@ -367,7 +367,7 @@ export class MyWagon extends CGFobject {
 
         // HORSE 1 
         this.scene.pushMatrix();
-        this.scene.translate(-1.5, -2, 6);  
+        this.scene.translate(-1.5, -1.45, 7.2);
         this.scene.rotate(0, 0, 1, 0);  
         this.scene.scale(0.15, 0.15, 0.15);
         this.horse.display();
@@ -375,7 +375,7 @@ export class MyWagon extends CGFobject {
 
         // HORSE 2 
         this.scene.pushMatrix();
-        this.scene.translate(1.5, -2, 6);   
+        this.scene.translate(1.5, -1.45, 7.2);
         this.scene.rotate(0, 0, 1, 0); 
         this.scene.scale(0.15, 0.15, 0.15);
         this.horse.display();

@@ -62,16 +62,18 @@ const BRANCH_Z_CONTROL_POINTS = [
 const TERRAIN_DIVISIONS = 120;
 const CAMERA_TERRAIN_CLEARANCE = 2.5;
 const ROCK_VARIANT_COUNT = 10;
-const PATH_HEIGHT_OFFSET = 0.08;
+const PATH_HEIGHT_OFFSET = 0.18;
 const PATH_STEPS_PER_SEGMENT = 36;
 const PATH_WIDTH_SEGMENTS = 12;
 const PLANT_HEIGHT_OFFSET = 0.16;
 const CONTROL_POINT_HEIGHT_OFFSET = 0.12;
 const REFERENCE_PANORAMA_SIZE = 100;
 const BASE_FLOWER_COUNT = 180;
-const BASE_GRASS_PATCH_COUNT = 130;
+const BASE_GRASS_PATCH_COUNT = 260;
+const BASE_GRASS_CLUSTER_COUNT = 38;
 const MAX_FLOWER_COUNT = 700;
-const MAX_GRASS_PATCH_COUNT = 420;
+const MAX_GRASS_PATCH_COUNT = 1100;
+const MAX_GRASS_CLUSTER_COUNT = 130;
 const MAX_ROCK_COUNT = 180;
 const HALE_COUNT = 30;
 const WAGON_HEIGHT_OFFSET = 2.1;
@@ -79,20 +81,27 @@ const WAGON_SLOPE_HALF_LENGTH = 2.6;
 const WAGON_SLOPE_HALF_WIDTH = 1.5;
 const WAGON_MAX_TILT = 0.38;
 const HALE_HEIGHT_OFFSET = 0.15;
-const DROP_ZONE_X = -60;
-const DROP_ZONE_Z = 15;
 const DROP_ZONE_RADIUS = 8;
+const DROP_ZONE_HEIGHT_OFFSET = 1;
 const BARN_X = -25;
 const BARN_Z = 15;
 const BARN_SCALE = 1.8;
-const BARN_FOOTPRINT_WIDTH = 8.8 * BARN_SCALE;
-const BARN_FOOTPRINT_DEPTH = 6.6 * BARN_SCALE;
-const BARN_FOUNDATION_MARGIN = 0.7;
+
+// tune these two values until the grey concrete matches the barn base
+const BARN_MODEL_WIDTH = 9.2;
+const BARN_MODEL_DEPTH = 6.6;
+
+const BARN_FOOTPRINT_WIDTH = BARN_MODEL_WIDTH * BARN_SCALE;
+const BARN_FOOTPRINT_DEPTH = BARN_MODEL_DEPTH * BARN_SCALE;
+
+const BARN_FOUNDATION_MARGIN = 0.0;
 const BARN_FOUNDATION_CLEARANCE = 0.08;
 const BARN_FOUNDATION_MIN_THICKNESS = 0.45;
 const BARN_DOOR_WIDTH = 3.6 * BARN_SCALE;
 const BARN_WAGON_COLLISION_RADIUS = 0.45;
 const BARN_WALL_COLLISION_THICKNESS = 0.35;
+const DROP_ZONE_X = BARN_X + BARN_FOOTPRINT_WIDTH * 0.1;
+const DROP_ZONE_Z = BARN_Z + BARN_FOOTPRINT_DEPTH / 2 + DROP_ZONE_RADIUS * 1.5;
 const WAGON_BARN_COLLISION_POINTS = [
     { x: -2.2, z: -3.2 },
     { x:  2.2, z: -3.2 },
@@ -409,6 +418,7 @@ export class MyScene extends CGFscene {
         this.barnFoundation = new MyUnitCubeQuad(this);
         this.fence = new MyFence(this);
         this.dropZone = new MyDropZone(this, DROP_ZONE_RADIUS, 64, 0.72);
+        this.updateTerrainBoundObjects();
         this.controlPointMarker = new MyHalfSphere(this, 0.3, 8, 4, 0);
     }
 
@@ -488,6 +498,15 @@ export class MyScene extends CGFscene {
                 path.setHeightProvider((x, z) => this.getTerrainHeightAt(x, z), PATH_HEIGHT_OFFSET);
             }
         }
+
+        if (this.dropZone && typeof this.dropZone.setHeightProvider === 'function') {
+            this.dropZone.setHeightProvider(
+                (x, z) => this.getTerrainHeightAt(x, z),
+                DROP_ZONE_X,
+                DROP_ZONE_Z,
+                DROP_ZONE_HEIGHT_OFFSET
+            );
+        }
     }
 
     getPaths() {
@@ -527,7 +546,7 @@ export class MyScene extends CGFscene {
             const angle = t0 * 2 * Math.PI;
             const minRadius = 3;
             const maxRadius = this.panoramaSize * 0.82;
-            const radius = minRadius + Math.sqrt(t1) * (maxRadius - minRadius);
+            const radius = minRadius + t1 * (maxRadius - minRadius);
             const x = radius * Math.cos(angle);
             const z = radius * Math.sin(angle);
 
@@ -536,8 +555,8 @@ export class MyScene extends CGFscene {
             const col = palette[Math.floor(t4 * palette.length)];
             this.flowers.push({
                 flower: new MyFlower(this, {
-                    stemHeight: 0.8 + t2 * 1.2,
-                    scale: 0.9 + t3 * 1.2,
+                    stemHeight: 0.4 + t2 * 0.6,
+                    scale: 0.30 + t3 * 0.45,
                     petalCount: 5 + Math.floor(t4 * 4),
                     petalColor: col.petal,
                     centerColor: col.center
@@ -553,8 +572,8 @@ export class MyScene extends CGFscene {
             const col = palette[i % palette.length];
             this.flowers.push({
                 flower: new MyFlower(this, {
-                    stemHeight: 1.5,
-                    scale: 1.8,
+                    stemHeight: 0.75,
+                    scale: 0.9,
                     petalCount: 7,
                     petalColor: col.petal,
                     centerColor: col.center
@@ -568,9 +587,32 @@ export class MyScene extends CGFscene {
 
     initGrass() {
         this.grassPatches = [];
-        const count = this.getScaledElementCount(BASE_GRASS_PATCH_COUNT, MAX_GRASS_PATCH_COUNT);
+        const scatteredCount = this.getScaledElementCount(BASE_GRASS_PATCH_COUNT, MAX_GRASS_PATCH_COUNT);
+        const clusterCount = this.getScaledElementCount(BASE_GRASS_CLUSTER_COUNT, MAX_GRASS_CLUSTER_COUNT);
 
-        for (let i = 0; i < count; i++) {
+        const addGrassPatch = (x, z, seed, t2, t3, spreadScale = 1) => {
+            const spread = (2.0 + t3 * 2.4) * spreadScale;
+
+            if (this.isOnPath(x, z, spread * 0.45)) return;
+            if (Math.hypot(x - DROP_ZONE_X, z - DROP_ZONE_Z) < DROP_ZONE_RADIUS + spread) return;
+            if (this.isOnBarnFoundation(x, z)) return;
+
+            const isDead = t2 < 0.22;
+            this.grassPatches.push({
+                patch: new MyGrassPatch(this, {
+                    bladeCount: 24 + Math.floor(t3 * 20),
+                    spread,
+                    height: 0.35 + t3 * 0.45,
+                    isDead,
+                    seed
+                }),
+                x,
+                z,
+                isDead
+            });
+        };
+
+        for (let i = 0; i < scatteredCount; i++) {
             const t0 = this.randHash(i, 20);
             const t1 = this.randHash(i, 21);
             const t2 = this.randHash(i, 22);
@@ -578,57 +620,57 @@ export class MyScene extends CGFscene {
             const angle = t0 * 2 * Math.PI;
             const minRadius = 2;
             const maxRadius = this.panoramaSize * 0.86;
-            const radius = minRadius + Math.sqrt(t1) * (maxRadius - minRadius);
-            const spread = 4.5 + t3 * 4.5;
+            const radius = minRadius + t1 * (maxRadius - minRadius);
             const x = radius * Math.cos(angle);
             const z = radius * Math.sin(angle);
 
-            if (this.isOnPath(x, z, spread * 0.5)) continue;
+            addGrassPatch(x, z, i * 13, t2, t3);
+        }
 
-            const isDead = t2 < 0.22;
-            this.grassPatches.push({
-                patch: new MyGrassPatch(this, {
-                    bladeCount: 22 + Math.floor(t3 * 16),
-                    spread,
-                    height: 0.70 + t3 * 0.85,
-                    isDead,
-                    seed: i * 13
-                }),
-                x,
-                z,
-                isDead
-            });
+        for (let c = 0; c < clusterCount; c++) {
+            const t0 = this.randHash(c, 120);
+            const t1 = this.randHash(c, 121);
+            const t2 = this.randHash(c, 122);
+            const angle = t0 * 2 * Math.PI;
+            const radius = 4 + t1 * this.panoramaSize * 0.80;
+            const centerX = Math.cos(angle) * radius;
+            const centerZ = Math.sin(angle) * radius;
+            const patchesInCluster = 3 + Math.floor(this.randHash(c, 123) * 5);
+            const clusterRadius = 2.0 + this.randHash(c, 124) * 5.5;
+
+            for (let j = 0; j < patchesInCluster; j++) {
+                const seed = c * 97 + j * 17;
+                const localAngle = this.randHash(seed, 125) * Math.PI * 2;
+                const localRadius = Math.sqrt(this.randHash(seed, 126)) * clusterRadius;
+                const x = centerX + Math.cos(localAngle) * localRadius;
+                const z = centerZ + Math.sin(localAngle) * localRadius;
+                addGrassPatch(x, z, 2000 + seed, t2, this.randHash(seed, 127), 0.72);
+            }
         }
 
         for (let i = 0; i < FEATURE_GRASS_SPOTS.length; i++) {
             const spot = FEATURE_GRASS_SPOTS[i];
-            this.grassPatches.push({
-                patch: new MyGrassPatch(this, {
-                    bladeCount: 42,
-                    spread: 7.0,
-                    height: 1.35,
-                    isDead: false,
-                    seed: 1000 + i * 17
-                }),
-                x: spot.x,
-                z: spot.z,
-                isDead: false
-            });
+            addGrassPatch(spot.x, spot.z, 1000 + i * 17, 0.5, 0.95, 0.9);
         }
     }
 
     generateHales() {
         this.hale = [];
 
-        for (let i = 0; i < HALE_COUNT; i++) {
-            const t0 = this.randHash(i, 40);
-            const t1 = this.randHash(i, 41);
+        for (let i = 0, attempts = 0; i < HALE_COUNT && attempts < HALE_COUNT * 8; attempts++) {
+            const t0 = this.randHash(attempts, 40);
+            const t1 = this.randHash(attempts, 41);
             const angle = t0 * 2 * Math.PI;
             const distance = Math.sqrt(t1) * this.panoramaSize * 0.48;
             const x = Math.cos(angle) * distance;
             const z = Math.sin(angle) * distance;
 
+            if (this.isOnPath(x, z, 1.5)) continue;
+            if (this.isOnBarnFoundation(x, z)) continue;
+            if (Math.hypot(x - DROP_ZONE_X, z - DROP_ZONE_Z) < DROP_ZONE_RADIUS + 2.0) continue;
+
             this.hale.push({ obj: new MyHale(this), x, z, isPickedUp: false });
+            i++;
         }
     }
 
@@ -1174,12 +1216,12 @@ export class MyScene extends CGFscene {
         this.displayGrass();
         this.displayRocks();
         this.displaySun();
-        this.displayClouds();
         this.displayWagon();
         this.displayBarn();
         this.displayHales();
         this.displayFences();
         this.displayDropZone();
+        this.displayClouds();
     }
 
     displaySky() {
@@ -1392,9 +1434,9 @@ export class MyScene extends CGFscene {
             this.materials.foundation.apply();
             this.translate(BARN_X, foundationBottomY + foundationHeight / 2, BARN_Z);
             this.scale(
-                BARN_FOOTPRINT_WIDTH + BARN_FOUNDATION_MARGIN * 2,
+                BARN_FOOTPRINT_WIDTH,
                 foundationHeight,
-                BARN_FOOTPRINT_DEPTH + BARN_FOUNDATION_MARGIN * 2
+                BARN_FOOTPRINT_DEPTH
             );
             this.barnFoundation.display();
             this.popMatrix();
@@ -1418,40 +1460,62 @@ export class MyScene extends CGFscene {
             this.popMatrix();
         }
     }
+displayFences() {
+    if (!this.fence) return;
 
-    displayFences() {
-        if (!this.fence) return;
+    const foundationTopY = this.getBarnFoundationTopY();
 
-        const barnX = -78;
-        const barnY = this.getTerrainHeightAt(barnX, 40);
-        const barnZ = 40;
+    // Barn/concrete edges
+    const barnLeftX = BARN_X - BARN_FOOTPRINT_WIDTH / 2;
+    const barnBackZ = BARN_Z - BARN_FOOTPRINT_DEPTH / 2;
+    const barnFrontZ = BARN_Z + BARN_FOOTPRINT_DEPTH / 2;
 
-        for (let zOffset = -6; zOffset <= 3; zOffset += 2) {
-            this.pushMatrix();
-            this.translate(barnX - 8, barnY, barnZ + zOffset);
-            this.rotate(Math.PI / 2, 0, 1, 0);
-            this.fence.display();
-            this.popMatrix();
-        }
+    // Fence pen dimensions
+    const fenceWidth = 14;
+    const spacing = 2;
 
-        for (let zOffset = -6; zOffset <= 3; zOffset += 2) {
-            this.pushMatrix();
-            this.translate(barnX + 8, barnY, barnZ + zOffset);
-            this.rotate(Math.PI / 2, 0, 1, 0);
-            this.fence.display();
-            this.popMatrix();
-        }
+    // The fence is attached to the left side of the barn/concrete
+    const rightX = barnLeftX;
+    const leftX = barnLeftX - fenceWidth;
 
-        for (let xOffset = -10.5; xOffset <= 3; xOffset += 2) {
-            const x = barnX + xOffset + 4.5;
-            const z = barnZ + 4;
+    const backZ = barnBackZ;
+    const frontZ = barnFrontZ;
 
-            this.pushMatrix();
-            this.translate(x, this.getTerrainHeightAt(x, z), z);
-            this.fence.display();
-            this.popMatrix();
-        }
+    // Outer left side
+    for (let z = backZ; z <= frontZ; z += spacing) {
+        this.pushMatrix();
+        this.translate(leftX, this.getTerrainHeightAt(leftX, z), z);
+        this.rotate(Math.PI / 2, 0, 1, 0);
+        this.fence.display();
+        this.popMatrix();
     }
+
+    // Front side, attached to barn/concrete front corner
+    for (let x = leftX; x <= rightX; x += spacing) {
+        this.pushMatrix();
+
+        const y = x === rightX
+            ? foundationTopY
+            : this.getTerrainHeightAt(x, frontZ);
+
+        this.translate(x, y, frontZ);
+        this.fence.display();
+        this.popMatrix();
+    }
+
+    // Back side, attached to barn/concrete back corner
+    for (let x = leftX; x <= rightX; x += spacing) {
+        this.pushMatrix();
+
+        const y = x === rightX
+            ? foundationTopY
+            : this.getTerrainHeightAt(x, backZ);
+
+        this.translate(x, y, backZ);
+        this.fence.display();
+        this.popMatrix();
+    }
+}
 
     displayFlowers() {
         this.setActiveShader(this.defaultShader);
@@ -1490,15 +1554,19 @@ export class MyScene extends CGFscene {
     displayDropZone() {
         if (!this.dropZone) return;
 
-        const y = this.getTerrainHeightAt(DROP_ZONE_X, DROP_ZONE_Z) + 0.03;
+        const wasCulling = this.gl.isEnabled(this.gl.CULL_FACE);
 
         this.pushMatrix();
+        this.gl.disable(this.gl.CULL_FACE);
         this.gl.enable(this.gl.POLYGON_OFFSET_FILL);
-        this.gl.polygonOffset(-1, -1);
+        this.gl.polygonOffset(-2, -4);
         this.materials.dropZone.apply();
-        this.translate(DROP_ZONE_X, y, DROP_ZONE_Z);
+        this.translate(DROP_ZONE_X, 0, DROP_ZONE_Z);
         this.dropZone.display();
         this.gl.disable(this.gl.POLYGON_OFFSET_FILL);
+        if (wasCulling) {
+            this.gl.enable(this.gl.CULL_FACE);
+        }
         this.popMatrix();
     }
 }

@@ -6,7 +6,25 @@ export class MyDropZone extends CGFobject {
         this.radius = radius;
         this.innerRatio = innerRatio;
         this.segments = segments;
+        this.heightProvider = () => 0;
+        this.heightOffset = 0.12;
+        this.worldX = 0;
+        this.worldZ = 0;
         this.initBuffers();
+    }
+
+    setHeightProvider(heightProvider, worldX = 0, worldZ = 0, heightOffset = this.heightOffset) {
+        this.heightProvider = typeof heightProvider === 'function'
+            ? heightProvider
+            : () => 0;
+        this.worldX = worldX;
+        this.worldZ = worldZ;
+        this.heightOffset = heightOffset;
+        this.initBuffers();
+    }
+
+    getRingHeight(localX, localZ) {
+        return this.heightProvider(this.worldX + localX, this.worldZ + localZ) + this.heightOffset;
     }
 
     initBuffers() {
@@ -24,12 +42,17 @@ export class MyDropZone extends CGFobject {
             const sin = Math.sin(angle);
 
             // outer vertex
-            this.vertices.push(cos * outer, 0, sin * outer);
+            const outerX = cos * outer;
+            const outerZ = sin * outer;
+            const innerX = cos * inner;
+            const innerZ = sin * inner;
+
+            this.vertices.push(outerX, this.getRingHeight(outerX, outerZ), outerZ);
             this.normals.push(0, 1, 0);
             this.texCoords.push(i / this.segments, 0);
 
             // inner vertex
-            this.vertices.push(cos * inner, 0, sin * inner);
+            this.vertices.push(innerX, this.getRingHeight(innerX, innerZ), innerZ);
             this.normals.push(0, 1, 0);
             this.texCoords.push(i / this.segments, 1);
         }

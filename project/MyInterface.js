@@ -66,27 +66,11 @@ export class MyInterface extends CGFinterface {
     addSceneControls() {
         const folder = this.gui.addFolder('Scene');
 
-        folder.add(this.scene, 'panoramaSize', 100, 300)
-            .name('Panorama size')
-            .onChange(() => this.scene.updatePanoramaSize());
-
-        folder.add(this.scene, 'terrainHeightScale', 0, 25)
-            .name('Terrain height')
-            .onChange(() => this.scene.updateTerrainHeight());
-
         folder.add(this.scene, 'showTerrain')
             .name('Terrain');
 
         folder.add(this.scene, 'showRocks')
             .name('Rocks');
-
-        folder.add(this.scene, 'rockCount', 0, 220, 1)
-            .name('Rock density')
-            .onChange(() => this.scene.regenerateRocks());
-
-        folder.add(this.scene, 'rockSeed', 1, 999, 1)
-            .name('Rock seed')
-            .onChange(() => this.scene.regenerateRocks());
 
         folder.add(this.scene, 'displayTexturedClouds')
             .name('Textured clouds');

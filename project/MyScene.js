@@ -58,9 +58,12 @@ const BRANCH_Z_CONTROL_POINTS = [
     { x: -5, z: -100 }
 ];
 
-const TERRAIN_DIVISIONS = 120;
+const TERRAIN_DIVISIONS = 160;
 const CAMERA_TERRAIN_CLEARANCE = 2.5;
 const ROCK_VARIANT_COUNT = 10;
+const ROCK_COUNT = 140;
+const ROCK_MIN_SCALE = 0.45;
+const ROCK_MAX_SCALE = 1.75;
 const ROCK_COLLISION_PADDING = 0.55;
 const ROCK_VISIBILITY_LIFT = 0.22;
 const PATH_HEIGHT_OFFSET = 0.18;
@@ -68,14 +71,10 @@ const PATH_STEPS_PER_SEGMENT = 36;
 const PATH_WIDTH_SEGMENTS = 12;
 const PLANT_HEIGHT_OFFSET = 0.16;
 const CONTROL_POINT_HEIGHT_OFFSET = 0.12;
-const REFERENCE_PANORAMA_SIZE = 100;
-const BASE_FLOWER_COUNT = 180;
-const BASE_GRASS_PATCH_COUNT = 260;
-const BASE_GRASS_CLUSTER_COUNT = 38;
-const MAX_FLOWER_COUNT = 700;
-const MAX_GRASS_PATCH_COUNT = 1100;
-const MAX_GRASS_CLUSTER_COUNT = 130;
-const MAX_ROCK_COUNT = 180;
+const PANORAMA_SIZE = 100;
+const TERRAIN_HEIGHT_SCALE = 24;
+const FLOWER_COUNT = 500;
+const GRASS_PATCH_COUNT = 3000;
 const HALE_COUNT = 30;
 const WAGON_HEIGHT_OFFSET = 2.1;
 const WAGON_SLOPE_HALF_LENGTH = 2.6;
@@ -120,25 +119,6 @@ const WAGON_BARN_COLLISION_POINTS = [
     { x: -1.5, z:  8.5 },
     { x:  1.5, z:  8.5 }
 ];
-const FEATURE_FLOWER_SPOTS = [
-    { x: 8, z: -28 },
-    { x: 13, z: -31 },
-    { x: 18, z: -26 },
-    { x: 24, z: -32 },
-    { x: 30, z: -24 },
-    { x: 34, z: -30 },
-    { x: 40, z: -26 },
-    { x: 45, z: -32 }
-];
-const FEATURE_GRASS_SPOTS = [
-    { x: 6, z: -34 },
-    { x: 14, z: -38 },
-    { x: 22, z: -36 },
-    { x: 30, z: -39 },
-    { x: 38, z: -36 },
-    { x: 46, z: -39 }
-];
-
 function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
 }
@@ -178,8 +158,8 @@ export class MyScene extends CGFscene {
         this.showTerrain = true;
         this.showRocks = true;
 
-        this.panoramaSize = 100;
-        this.terrainHeightScale = 25;
+        this.panoramaSize = PANORAMA_SIZE;
+        this.terrainHeightScale = TERRAIN_HEIGHT_SCALE;
         this.sunSize = 10;
         this.sunAngle = 25;
         this.sunPosition = vec3.create();
@@ -194,10 +174,7 @@ export class MyScene extends CGFscene {
         this.cloudEdgeSoftness = 1.5;
         this.cloudSeparation = 1;
         this.cloudIntensityVariation = 1.5;
-        this.rockCount = 35;
-        this.rockSeed = 37;
-        this.rockMinScale = 0.45;
-        this.rockMaxScale = 1.75;
+        this.rockSeed = Math.floor(Math.random() * 1000000) + 1;
         this.healthPoints = 100;
         this.lastRockDamage = 0;
         this.lastHaleRestore = 0;
@@ -462,23 +439,19 @@ export class MyScene extends CGFscene {
         this.rockField = new MyRockField(this, {
             variantCount: ROCK_VARIANT_COUNT,
             textureSets: ROCK_TEXTURE_SETS,
-            maxCount: MAX_ROCK_COUNT,
+            count: ROCK_COUNT,
+            minScale: ROCK_MIN_SCALE,
+            maxScale: ROCK_MAX_SCALE,
             collisionPadding: ROCK_COLLISION_PADDING,
             visibilityLift: ROCK_VISIBILITY_LIFT
         });
         this.floraField = new MyFloraField(this, {
             plantHeightOffset: PLANT_HEIGHT_OFFSET,
-            baseFlowerCount: BASE_FLOWER_COUNT,
-            maxFlowerCount: MAX_FLOWER_COUNT,
-            baseGrassPatchCount: BASE_GRASS_PATCH_COUNT,
-            maxGrassPatchCount: MAX_GRASS_PATCH_COUNT,
-            baseGrassClusterCount: BASE_GRASS_CLUSTER_COUNT,
-            maxGrassClusterCount: MAX_GRASS_CLUSTER_COUNT,
+            flowerCount: FLOWER_COUNT,
+            grassPatchCount: GRASS_PATCH_COUNT,
             dropZoneX: DROP_ZONE_X,
             dropZoneZ: DROP_ZONE_Z,
-            dropZoneRadius: DROP_ZONE_RADIUS,
-            featureFlowerSpots: FEATURE_FLOWER_SPOTS,
-            featureGrassSpots: FEATURE_GRASS_SPOTS
+            dropZoneRadius: DROP_ZONE_RADIUS
         });
         this.haleField = new MyHaleField(this, {
             count: HALE_COUNT,
@@ -611,15 +584,6 @@ export class MyScene extends CGFscene {
         ].filter(Boolean);
     }
 
-    getPanoramaAreaScale() {
-        const radiusScale = this.panoramaSize / REFERENCE_PANORAMA_SIZE;
-        return radiusScale * radiusScale;
-    }
-
-    getScaledElementCount(baseCount, maxCount) {
-        return Math.min(maxCount, Math.max(0, Math.round(baseCount * this.getPanoramaAreaScale())));
-    }
-
     initFlowers() {
         if (!this.floraField) return;
 
@@ -670,14 +634,6 @@ export class MyScene extends CGFscene {
 
     getTargetHale(interactionRadius = 4.0) {
         return this.haleField ? this.haleField.getTarget(this.wagon, interactionRadius) : null;
-    }
-
-    regenerateRocks() {
-        this.rockCount = Math.max(0, Math.round(this.rockCount));
-        this.rockSeed = Math.max(1, Math.round(this.rockSeed));
-        this.rockMinScale = Math.max(0.1, this.rockMinScale);
-        this.rockMaxScale = Math.max(this.rockMinScale, this.rockMaxScale);
-        this.generateRocks();
     }
 
     generateRocks() {
@@ -1134,31 +1090,6 @@ export class MyScene extends CGFscene {
         sunLight.update();
     }
 
-    updatePanoramaSize() {
-        this.panoramaSize = Math.max(100, this.panoramaSize);
-        this.updateDomes();
-        this.updateTerrainSize();
-        this.generateRocks();
-        this.initFlowers();
-        this.initGrass();
-        this.generateHales();
-        this.setCameraView(this.cameraView);
-        this.updateSunPosition();
-    }
-
-    updateTerrainHeight() {
-        this.terrainHeightScale = Math.max(0, this.terrainHeightScale);
-
-        if (this.terrain) {
-            this.terrain.setHeightScale(this.terrainHeightScale);
-            this.updateTerrainBoundObjects();
-        }
-
-        this.updateDomes();
-        if (this.cameraView === 'Ground') this.setGroundLook();
-        this.updateSunPosition();
-    }
-
     updateSunSize() {
         this.sunSize = Math.max(1, this.sunSize);
         this.sun = new MySun(this, this.sunSize, 48, 64);
@@ -1181,18 +1112,6 @@ export class MyScene extends CGFscene {
         const overlap = this.getDomeGroundOverlap();
         this.sky = new MyHalfSphere(this, this.panoramaSize, 100, 100, overlap);
         this.cloudLayer = new MyHalfSphere(this, this.panoramaSize - 1, 64, 40, overlap);
-    }
-
-    updateTerrainSize() {
-        if (this.terrain) {
-            this.terrain.setSize(this.panoramaSize * 2);
-            this.terrain.setCircularRadius(this.panoramaSize);
-            this.updateTerrainBoundObjects();
-            return;
-        }
-
-        this.terrain = this.createTerrain();
-        this.updateTerrainBoundObjects();
     }
 
     createTerrain() {

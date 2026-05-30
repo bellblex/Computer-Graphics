@@ -21,10 +21,7 @@ export class MyFloraField {
         ];
 
         this.flowers = [];
-        const count = this.scene.getScaledElementCount(
-            this.config.baseFlowerCount,
-            this.config.maxFlowerCount
-        );
+        const count = this.config.flowerCount;
 
         for (let i = 0; i < count; i++) {
             const t0 = this.scene.randHash(i, 10);
@@ -33,9 +30,7 @@ export class MyFloraField {
             const t3 = this.scene.randHash(i, 13);
             const t4 = this.scene.randHash(i, 14);
             const angle = t0 * 2 * Math.PI;
-            const minRadius = 3;
-            const maxRadius = this.scene.panoramaSize * 0.82;
-            const radius = minRadius + t1 * (maxRadius - minRadius);
+            const radius = 3 + t1 * this.scene.panoramaSize * 0.82;
             const x = radius * Math.cos(angle);
             const z = radius * Math.sin(angle);
 
@@ -55,97 +50,38 @@ export class MyFloraField {
                 rotY: t0 * Math.PI * 2
             });
         }
-
-        for (let i = 0; i < this.config.featureFlowerSpots.length; i++) {
-            const spot = this.config.featureFlowerSpots[i];
-            const col = palette[i % palette.length];
-            this.flowers.push({
-                flower: new MyFlower(this.scene, {
-                    stemHeight: 0.75,
-                    scale: 0.9,
-                    petalCount: 7,
-                    petalColor: col.petal,
-                    centerColor: col.center
-                }),
-                x: spot.x,
-                z: spot.z,
-                rotY: i * 0.7
-            });
-        }
     }
 
     initGrass() {
         this.grassPatches = [];
-        const scatteredCount = this.scene.getScaledElementCount(
-            this.config.baseGrassPatchCount,
-            this.config.maxGrassPatchCount
-        );
-        const clusterCount = this.scene.getScaledElementCount(
-            this.config.baseGrassClusterCount,
-            this.config.maxGrassClusterCount
-        );
+        const count = this.config.grassPatchCount;
 
-        const addGrassPatch = (x, z, seed, t2, t3, spreadScale = 1) => {
-            const spread = (2.0 + t3 * 2.4) * spreadScale;
-
-            if (this.scene.isOnPath(x, z, spread * 0.45)) return;
-            if (Math.hypot(x - this.config.dropZoneX, z - this.config.dropZoneZ) < this.config.dropZoneRadius + spread) return;
-            if (this.scene.isOnBarnFoundation(x, z)) return;
-
-            const isDead = t2 < 0.22;
-            this.grassPatches.push({
-                patch: new MyGrassPatch(this.scene, {
-                    bladeCount: 24 + Math.floor(t3 * 20),
-                    spread,
-                    height: 0.35 + t3 * 0.45,
-                    isDead,
-                    seed
-                }),
-                x,
-                z,
-                isDead
-            });
-        };
-
-        for (let i = 0; i < scatteredCount; i++) {
+        for (let i = 0; i < count; i++) {
             const t0 = this.scene.randHash(i, 20);
             const t1 = this.scene.randHash(i, 21);
             const t2 = this.scene.randHash(i, 22);
             const t3 = this.scene.randHash(i, 23);
             const angle = t0 * 2 * Math.PI;
-            const minRadius = 2;
-            const maxRadius = this.scene.panoramaSize * 0.86;
-            const radius = minRadius + t1 * (maxRadius - minRadius);
+            const radius = 2 + t1 * this.scene.panoramaSize * 0.86;
+            const spread = 2.25 + t3 * 2.25;
             const x = radius * Math.cos(angle);
             const z = radius * Math.sin(angle);
 
-            addGrassPatch(x, z, i * 13, t2, t3);
-        }
+            if (this.scene.isOnPath(x, z, spread * 0.5)) continue;
 
-        for (let c = 0; c < clusterCount; c++) {
-            const t0 = this.scene.randHash(c, 120);
-            const t1 = this.scene.randHash(c, 121);
-            const t2 = this.scene.randHash(c, 122);
-            const angle = t0 * 2 * Math.PI;
-            const radius = 4 + t1 * this.scene.panoramaSize * 0.80;
-            const centerX = Math.cos(angle) * radius;
-            const centerZ = Math.sin(angle) * radius;
-            const patchesInCluster = 3 + Math.floor(this.scene.randHash(c, 123) * 5);
-            const clusterRadius = 2.0 + this.scene.randHash(c, 124) * 5.5;
-
-            for (let j = 0; j < patchesInCluster; j++) {
-                const seed = c * 97 + j * 17;
-                const localAngle = this.scene.randHash(seed, 125) * Math.PI * 2;
-                const localRadius = Math.sqrt(this.scene.randHash(seed, 126)) * clusterRadius;
-                const x = centerX + Math.cos(localAngle) * localRadius;
-                const z = centerZ + Math.sin(localAngle) * localRadius;
-                addGrassPatch(x, z, 2000 + seed, t2, this.scene.randHash(seed, 127), 0.72);
-            }
-        }
-
-        for (let i = 0; i < this.config.featureGrassSpots.length; i++) {
-            const spot = this.config.featureGrassSpots[i];
-            addGrassPatch(spot.x, spot.z, 1000 + i * 17, 0.5, 0.95, 0.9);
+            const isDead = t2 < 0.22;
+            this.grassPatches.push({
+                patch: new MyGrassPatch(this.scene, {
+                    bladeCount: 22 + Math.floor(t3 * 16),
+                    spread,
+                    height: 0.35 + t3 * 0.425,
+                    isDead,
+                    seed: i * 13
+                }),
+                x,
+                z,
+                isDead
+            });
         }
     }
 

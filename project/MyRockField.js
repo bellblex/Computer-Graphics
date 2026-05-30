@@ -37,17 +37,16 @@ export class MyRockField {
         const random = createRandom(this.scene.rockSeed);
         const radius = this.scene.panoramaSize * 0.93;
         const centerGap = this.scene.panoramaSize * 0.08;
-        const rockCount = this.scene.getScaledElementCount(
-            this.scene.rockCount,
-            this.config.maxCount
-        );
+        const rockCount = Math.max(0, Math.round(this.config.count));
+        const minScale = Math.max(0.1, this.config.minScale);
+        const maxScale = Math.max(minScale, this.config.maxScale);
 
         this.rocks = [];
 
         for (let i = 0; i < rockCount; i++) {
             const angle = random() * Math.PI * 2;
             const distance = centerGap + Math.sqrt(random()) * (radius - centerGap);
-            const baseScale = this.scene.rockMinScale + random() * (this.scene.rockMaxScale - this.scene.rockMinScale);
+            const baseScale = minScale + random() * (maxScale - minScale);
             const x = Math.cos(angle) * distance;
             const z = Math.sin(angle) * distance;
 

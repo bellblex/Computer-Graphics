@@ -1505,10 +1505,8 @@ export class MyScene extends CGFscene {
 
     displayGameOverScreen() {
         const canvas = this.gl.canvas;
-        const ctx = canvas.getContext('2d');  // only works if canvas supports 2D fallback
+        const ctx = canvas.getContext('2d');  
 
-        // If you're using a separate HUD canvas, target that instead.
-        // Otherwise, use a DOM overlay (recommended):
         if (!this._gameOverDiv) {
             const div = document.createElement('div');
             div.id = 'game-over-overlay';

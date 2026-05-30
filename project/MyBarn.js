@@ -5,6 +5,14 @@ import { MyCone } from "../tp3/MyCone.js";
 import { MyHalfCylinder } from "./MyHalfCylinder.js";
 import { MyHalfCylinderCap } from "./MyHalfCylinderCap.js";
 
+const WALL_WIDTH = 8.8;
+const WALL_HEIGHT = 3.7;
+const WALL_DEPTH = 6.6;
+const DOOR_WIDTH = 3.6;
+const DOOR_HEIGHT = 3.55;
+const ROOF_RADIUS_X = 4.4;
+const ROOF_RADIUS_Y = 2.2;
+
 export class MyBarn extends CGFobject {
     constructor(scene) {
         super(scene);
@@ -68,11 +76,11 @@ export class MyBarn extends CGFobject {
     drawWalls() {
         this.barnWood.apply();
 
-        const wallW = 8.8;
-        const wallH = 3;
-        const wallD = 6.6;
-        const doorW = 3.6;
-        const doorH = wallH;
+        const wallW = WALL_WIDTH;
+        const wallH = WALL_HEIGHT;
+        const wallD = WALL_DEPTH;
+        const doorW = DOOR_WIDTH;
+        const doorH = DOOR_HEIGHT;
         const tilesW = 8; 
         const tilesD = 6; 
         const tileW = wallW / tilesW;
@@ -133,12 +141,12 @@ export class MyBarn extends CGFobject {
     drawCaps() {
         this.barnWood.apply();
 
-        const wallW = 8.8;
+        const wallW = WALL_WIDTH;
         const tilesW = 8; 
         const tileW = wallW / tilesW;
         
-        const a = 4.4; 
-        const b = 2.2;
+        const a = ROOF_RADIUS_X;
+        const b = ROOF_RADIUS_Y;
 
         for (let i = 0; i < tilesW; i++) {
             let x = -wallW/2 + tileW/2 + i * tileW;
@@ -147,13 +155,13 @@ export class MyBarn extends CGFobject {
             if (isNaN(h)) h = 0; 
 
             this.scene.pushMatrix();
-            this.scene.translate(x, 3 + h/2, 3.3);
+            this.scene.translate(x, WALL_HEIGHT + h/2, WALL_DEPTH / 2);
             this.scene.scale(tileW, h, 0.25); 
             this.cube.display();
             this.scene.popMatrix();
 
             this.scene.pushMatrix();
-            this.scene.translate(x, 3 + h/2, -3.3);
+            this.scene.translate(x, WALL_HEIGHT + h/2, -WALL_DEPTH / 2);
             this.scene.scale(tileW, h, 0.25);
             this.cube.display();
             this.scene.popMatrix();
@@ -163,10 +171,10 @@ export class MyBarn extends CGFobject {
     drawDoor() {
         this.barnDoor.apply();
 
-        const doorW = 3.6;
-        const doorH = 2.8;
+        const doorW = DOOR_WIDTH;
+        const doorH = DOOR_HEIGHT;
         const leafW = doorW / 2;
-        const wallD = 6.6;
+        const wallD = WALL_DEPTH;
         const openAngle = Math.PI / 3;
 
         for (const side of [-1, 1]) {
@@ -184,8 +192,8 @@ export class MyBarn extends CGFobject {
         this.windowGlass.apply(); 
 
         const windowSize = 1.8; 
-        const windowY = 3.4;    
-        const wallD = 6.6;      
+        const windowY = WALL_HEIGHT + 0.4;
+        const wallD = WALL_DEPTH;
         const offsetFromCenter = 2.5; 
 
         // Left Window
@@ -224,12 +232,12 @@ export class MyBarn extends CGFobject {
 
         const thickness = 0.45;     
         const overhang = 0.25;     
-        const totalZ = 6.6 + (overhang * 2);
+        const totalZ = WALL_DEPTH + (overhang * 2);
 
         const slices = 12;
         const alpha = Math.PI / slices;
-        const a = 4.4; 
-        const b = 2.2; 
+        const a = ROOF_RADIUS_X;
+        const b = ROOF_RADIUS_Y;
 
         for (let i = 0; i < slices; i++) {
             let ang1 = i * alpha;
@@ -250,7 +258,7 @@ export class MyBarn extends CGFobject {
             let segmentAngle = Math.atan2(dy, dx);
 
             this.scene.pushMatrix();
-            this.scene.translate(0, 3, 0);           
+            this.scene.translate(0, WALL_HEIGHT, 0);
             this.scene.translate(xMid, yMid, 0);       
             this.scene.rotate(segmentAngle, 0, 0, 1);   
             this.scene.translate(0, thickness / 2, 0);

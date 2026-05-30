@@ -1,3 +1,5 @@
 project/textures/aerial_rock/
 project/textures/Mountain Range 8k Height Map/
 project/textures/**/**/*_rough_4k.jpg
+project/textures/**/*.exr
+project/textures/terrain_color1.png

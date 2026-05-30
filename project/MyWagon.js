@@ -53,7 +53,7 @@ export class MyWagon extends CGFobject {
         this.frontWheelSteer = 0; 
 
         this.carriedHale = [];
-        this.maxHales = 30;
+        this.maxHales = 2;
 
         this.prevLpressed = false;
         this.prevPpressed = false;
@@ -254,7 +254,7 @@ export class MyWagon extends CGFobject {
         this.wheelRoll += (this.speed * speedMult * dt) / 1.5;
 
         if (keys['KeyP'] && !this.prevPpressed&& this.carriedHale.length < this.maxHales && halesArray) {
-            const interactionRadius = 4.0; 
+            const interactionRadius = 6.0;
 
             for (let haleItem of halesArray) {
                 if (!haleItem.isPickedUp) {
@@ -367,7 +367,7 @@ export class MyWagon extends CGFobject {
 
         // HORSE 1 
         this.scene.pushMatrix();
-        this.scene.translate(-1.5, -2, 6);  
+        this.scene.translate(-1.5, -1.45, 7.2);
         this.scene.rotate(0, 0, 1, 0);  
         this.scene.scale(0.15, 0.15, 0.15);
         this.horse.display();
@@ -375,7 +375,7 @@ export class MyWagon extends CGFobject {
 
         // HORSE 2 
         this.scene.pushMatrix();
-        this.scene.translate(1.5, -2, 6);   
+        this.scene.translate(1.5, -1.45, 7.2);
         this.scene.rotate(0, 0, 1, 0); 
         this.scene.scale(0.15, 0.15, 0.15);
         this.horse.display();

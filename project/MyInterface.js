@@ -12,6 +12,7 @@ export class MyInterface extends CGFinterface {
         this.gui.width = 340;
 
         this.addViewControls();
+        this.addGameStateControls();
         this.addSunControls();
         this.addSceneControls();
 
@@ -27,14 +28,6 @@ export class MyInterface extends CGFinterface {
 
         folder.add(this.scene, 'resetCamera')
             .name('Reset preset');
-
-        folder.add(this.scene, 'groundYaw', -180, 180)
-            .name('Ground yaw')
-            .onChange(() => this.scene.setGroundLook());
-
-        folder.add(this.scene, 'groundPitch', -85, 85)
-            .name('Ground pitch')
-            .onChange(() => this.scene.setGroundLook());
 
         folder.open();
     }
@@ -53,6 +46,19 @@ export class MyInterface extends CGFinterface {
         folder.add(this.scene, 'sunSize', 5, 15)
             .name('Size')
             .onChange(() => this.scene.updateSunSize());
+
+        folder.open();
+    }
+
+    addGameStateControls() {
+        const folder = this.gui.addFolder('Game state');
+
+        folder.add(this.scene, 'healthPoints').name('Health points').listen();
+        folder.add(this.scene, 'lastRockDamage').name('Rock damage').listen();
+        folder.add(this.scene, 'lastHaleRestore').name('Hay restored').listen();
+        folder.add(this.scene, 'deliveredHales').name('Delivered bales').listen();
+        folder.add(this.scene, 'scoreTime').name('Score time').listen();
+        folder.add(this.scene, 'dropZoneStatus').name('Drop zone').listen();
 
         folder.open();
     }
@@ -80,14 +86,6 @@ export class MyInterface extends CGFinterface {
 
         folder.add(this.scene, 'rockSeed', 1, 999, 1)
             .name('Rock seed')
-            .onChange(() => this.scene.regenerateRocks());
-
-        folder.add(this.scene, 'rockMinScale', 0.2, 2)
-            .name('Rock min size')
-            .onChange(() => this.scene.regenerateRocks());
-
-        folder.add(this.scene, 'rockMaxScale', 0.5, 5)
-            .name('Rock max size')
             .onChange(() => this.scene.regenerateRocks());
 
         folder.add(this.scene, 'displayTexturedClouds')

@@ -2,7 +2,6 @@ import { CGFscene, CGFcamera, CGFaxis, CGFappearance, CGFtexture, CGFshader } fr
 import { MySun } from './MySun.js';
 import { MyHalfSphere } from './MyHalfSphere.js';
 import { MyPlane } from './MyPlane.js';
-import { MyRock } from './MyRock.js';
 import { MyPath, PATH_CONTROL_POINTS } from './MyPath.js';
 import { MyWagon } from './MyWagon.js';
 import { MyBarn } from './MyBarn.js';
@@ -10,6 +9,7 @@ import { MyFence } from './MyFence.js';
 import { MyDropZone } from './MyDropZone.js';
 import { MyFloraField } from './MyFloraField.js';
 import { MyHaleField } from './MyHaleField.js';
+import { MyRockField } from './MyRockField.js';
 import { MyUnitCubeQuad } from '../tp4/MyUnitCubeQuad.js';
 
 const DEG_TO_RAD = Math.PI / 180;
@@ -141,15 +141,6 @@ const FEATURE_GRASS_SPOTS = [
 
 function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
-}
-
-function createRandom(seed) {
-    let state = seed >>> 0;
-
-    return function random() {
-        state = (state * 1664525 + 1013904223) >>> 0;
-        return state / 4294967296;
-    };
 }
 
 export class MyScene extends CGFscene {
@@ -468,7 +459,13 @@ export class MyScene extends CGFscene {
 
         this.initPath();
         this.updateTerrainBoundObjects();
-        this.rockVariants = this.createRockVariants();
+        this.rockField = new MyRockField(this, {
+            variantCount: ROCK_VARIANT_COUNT,
+            textureSets: ROCK_TEXTURE_SETS,
+            maxCount: MAX_ROCK_COUNT,
+            collisionPadding: ROCK_COLLISION_PADDING,
+            visibilityLift: ROCK_VISIBILITY_LIFT
+        });
         this.floraField = new MyFloraField(this, {
             plantHeightOffset: PLANT_HEIGHT_OFFSET,
             baseFlowerCount: BASE_FLOWER_COUNT,
@@ -675,22 +672,6 @@ export class MyScene extends CGFscene {
         return this.haleField ? this.haleField.getTarget(this.wagon, interactionRadius) : null;
     }
 
-    createRockVariants() {
-        const variants = [];
-
-        for (let i = 0; i < ROCK_VARIANT_COUNT; i++) {
-            const textureSetIndex = i % ROCK_TEXTURE_SETS.length;
-            const textureSet = ROCK_TEXTURE_SETS[textureSetIndex];
-
-            variants.push({
-                mesh: new MyRock(this, 500 + i * 97, 18, 10, textureSet.height, 0.34),
-                materialIndex: textureSetIndex
-            });
-        }
-
-        return variants;
-    }
-
     regenerateRocks() {
         this.rockCount = Math.max(0, Math.round(this.rockCount));
         this.rockSeed = Math.max(1, Math.round(this.rockSeed));
@@ -700,75 +681,17 @@ export class MyScene extends CGFscene {
     }
 
     generateRocks() {
-        const random = createRandom(this.rockSeed);
-        const radius = this.panoramaSize * 0.93;
-        const centerGap = this.panoramaSize * 0.08;
-        const rockCount = this.getScaledElementCount(this.rockCount, MAX_ROCK_COUNT);
-
-        this.rocks = [];
-
-        for (let i = 0; i < rockCount; i++) {
-            const angle = random() * Math.PI * 2;
-            const distance = centerGap + Math.sqrt(random()) * (radius - centerGap);
-            const baseScale = this.rockMinScale + random() * (this.rockMaxScale - this.rockMinScale);
-            const x = Math.cos(angle) * distance;
-            const z = Math.sin(angle) * distance;
-
-            if (this.isOnPath(x, z, baseScale)) continue;
-
-            this.rocks.push({
-                x,
-                z,
-                rotation: random() * Math.PI * 2,
-                tiltX: (random() - 0.5) * 0.08,
-                tiltZ: (random() - 0.5) * 0.08,
-                scaleX: baseScale * (0.65 + random() * 0.65),
-                scaleY: baseScale * (0.62 + random() * 0.70),
-                scaleZ: baseScale * (0.62 + random() * 0.70),
-                variantIndex: Math.floor(random() * this.rockVariants.length)
-            });
-        }
+        this.rocks = this.rockField ? this.rockField.regenerate() : [];
     }
 
     checkRockCollisions() {
-        if (!this.rocks || !this.wagon) return;
+        if (!this.rockField || !this.wagon) return;
 
-        for (const rock of this.rocks) {
-            const collisionRadius = Math.max(rock.scaleX, rock.scaleZ) * 1.08 + ROCK_COLLISION_PADDING;
-            let bestCorrection = null;
-
-            for (const point of this.getWagonBarnCollisionWorldPoints({
-                x: this.wagon.position.x,
-                z: this.wagon.position.z,
-                orientation: this.wagon.orientation
-            })) {
-                const dx = point.x - rock.x;
-                const dz = point.z - rock.z;
-                const dist = Math.sqrt(dx * dx + dz * dz);
-
-                if (dist <= 0 || dist >= collisionRadius) continue;
-
-                const penetration = collisionRadius - dist;
-                const correction = {
-                    x: (dx / dist) * penetration,
-                    z: (dz / dist) * penetration,
-                    penetration
-                };
-
-                if (!bestCorrection || correction.penetration > bestCorrection.penetration) {
-                    bestCorrection = correction;
-                }
-            }
-
-            if (bestCorrection) {
-                this.wagon.position.x += bestCorrection.x;
-                this.wagon.position.z += bestCorrection.z;
-
-                if (typeof this.wagon.onRockCollision === 'function') {
-                    this.wagon.onRockCollision();
-                }
-            }
-        }
+        this.rockField.checkCollisions(
+            this.wagon,
+            (pose) => this.getWagonBarnCollisionWorldPoints(pose),
+            () => this.wagon.onRockCollision()
+        );
     }
 
     getWagonBarnCollisionWorldPoints(pose = this.wagon) {
@@ -1485,39 +1408,8 @@ export class MyScene extends CGFscene {
     }
 
     displayRocks() {
-        if (!this.showRocks || !this.showTerrain || !this.terrain || !this.rocks) {
-            return;
-        }
-
-        const wasBlending = this.gl.isEnabled(this.gl.BLEND);
-        const wasCulling = this.gl.isEnabled(this.gl.CULL_FACE);
-        this.gl.disable(this.gl.BLEND);
-        this.gl.disable(this.gl.CULL_FACE);
-
-        try {
-            for (const rock of this.rocks) {
-                const variant = this.rockVariants[rock.variantIndex];
-                const material = this.materials.rocks[variant.materialIndex] || this.materials.rocks[0];
-                const y = this.terrain.getHeightAtWorld(rock.x, rock.z);
-
-                this.pushMatrix();
-                this.translate(rock.x, y + Math.max(ROCK_VISIBILITY_LIFT, rock.scaleY * 0.24), rock.z);
-                this.rotate(rock.rotation, 0, 1, 0);
-                this.rotate(rock.tiltX, 1, 0, 0);
-                this.rotate(rock.tiltZ, 0, 0, 1);
-                this.scale(rock.scaleX, rock.scaleY, rock.scaleZ);
-                material.apply();
-                variant.mesh.display();
-                this.popMatrix();
-            }
-        } finally {
-            if (wasBlending) {
-                this.gl.enable(this.gl.BLEND);
-            }
-
-            if (wasCulling) {
-                this.gl.enable(this.gl.CULL_FACE);
-            }
+        if (this.rockField) {
+            this.rockField.display(this.materials.rocks);
         }
     }
 

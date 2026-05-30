@@ -60,6 +60,7 @@ const BRANCH_Z_CONTROL_POINTS = [
 
 const TERRAIN_DIVISIONS = 160;
 const CAMERA_TERRAIN_CLEARANCE = 2.5;
+const PASSIVE_DRAIN_INTERVAL = 3.0;
 const ROCK_VARIANT_COUNT = 10;
 const ROCK_COUNT = 140;
 const ROCK_MIN_SCALE = 0.45;
@@ -72,7 +73,7 @@ const PATH_WIDTH_SEGMENTS = 12;
 const PLANT_HEIGHT_OFFSET = 0.16;
 const CONTROL_POINT_HEIGHT_OFFSET = 0.12;
 const PANORAMA_SIZE = 100;
-const TERRAIN_HEIGHT_SCALE = 24;
+const TERRAIN_HEIGHT_SCALE = 10;
 const FLOWER_COUNT = 500;
 const GRASS_PATCH_COUNT = 3000;
 const HALE_COUNT = 30;
@@ -178,6 +179,7 @@ export class MyScene extends CGFscene {
         this.healthPoints = 100;
         this.lastRockDamage = 0;
         this.lastHaleRestore = 0;
+        this.gameOver = false;
         this.deliveredHales = 0;
         this.scoreTime = 0;
         this.dropZoneActive = false;
@@ -646,8 +648,31 @@ export class MyScene extends CGFscene {
         this.rockField.checkCollisions(
             this.wagon,
             (pose) => this.getWagonBarnCollisionWorldPoints(pose),
-            () => this.wagon.onRockCollision()
+            () => {this.wagon.onRockCollision();
+                    this.takeDamage(20);
+            }
         );
+    }
+
+    takeDamage(amount = 20) {
+        if (this.gameOver) return;
+
+        this.healthPoints = clamp(this.healthPoints - amount, 0, 100);
+        if (this.healthPoints === 0) {
+            this.triggerGameOver();
+        }
+    }
+
+    restoreHealth(amount = 25) {
+        if (this.gameOver) return;
+
+        this.healthPoints = clamp(this.healthPoints + amount, 0, 100);
+    }
+
+    triggerGameOver() {
+        this.gameOver = true;
+        this.wagon.speed = 0;
+        this.keys = {};
     }
 
     getWagonBarnCollisionWorldPoints(pose = this.wagon) {
@@ -1132,6 +1157,8 @@ export class MyScene extends CGFscene {
         const deltaTime = t - this.lastTime;
         this.lastTime = t;
 
+        if (this.gameOver) return;
+
         if (deltaTime > 200 || !this.wagon) return;
 
         const onPath = this.isOnPath(this.wagon.position.x, this.wagon.position.z);
@@ -1149,6 +1176,7 @@ export class MyScene extends CGFscene {
         const deliveredNow = Math.max(0, carriedHalesBefore - this.wagon.carriedHale.length);
         if (wasInDropZone && deliveredNow > 0) {
             this.deliveredHales += deliveredNow;
+            this.restoreHealth(deliveredNow * 25);
         }
 
         this.checkRockCollisions();
@@ -1158,6 +1186,13 @@ export class MyScene extends CGFscene {
         this.updateCameraLookControls(deltaTime);
         this.updateDropZoneState();
         this.scoreTime += deltaTime / 1000;
+
+        const passiveDrainInterval = PASSIVE_DRAIN_INTERVAL;
+        const drainTicks = Math.floor(this.scoreTime / passiveDrainInterval) - 
+                        Math.floor((this.scoreTime - deltaTime / 1000) / passiveDrainInterval);
+        if (drainTicks > 0) {
+            this.takeDamage(drainTicks);
+        } 
 
         if (this.haleField) {
             this.haleField.update(t);
@@ -1189,6 +1224,10 @@ export class MyScene extends CGFscene {
         this.displayFences();
         this.displayDropZone();
         this.displayClouds();
+
+        if (this.gameOver) {
+            this.displayGameOverScreen();
+        }
     }
 
     displaySky() {
@@ -1462,5 +1501,70 @@ export class MyScene extends CGFscene {
             this.gl.enable(this.gl.CULL_FACE);
         }
         this.popMatrix();
+    }
+
+    displayGameOverScreen() {
+        const canvas = this.gl.canvas;
+        const ctx = canvas.getContext('2d');  // only works if canvas supports 2D fallback
+
+        // If you're using a separate HUD canvas, target that instead.
+        // Otherwise, use a DOM overlay (recommended):
+        if (!this._gameOverDiv) {
+            const div = document.createElement('div');
+            div.id = 'game-over-overlay';
+            div.style.cssText = `
+                position: fixed;
+                inset: 0;
+                background: rgba(0,0,0,0.72);
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                font-family: sans-serif;
+                color: white;
+                z-index: 9999;
+            `;
+            div.innerHTML = `
+                <h1 style="font-size:3rem; margin-bottom:0.5rem;">Game Over</h1>
+                <p style="font-size:1.2rem; margin-bottom:2rem;">Your wagon was destroyed.</p>
+                <button id="restart-btn" style="
+                    padding: 0.75rem 2rem;
+                    font-size: 1.1rem;
+                    background: #e33;
+                    color: white;
+                    border: none;
+                    border-radius: 8px;
+                    cursor: pointer;
+                ">Restart</button>
+            `;
+            document.body.appendChild(div);
+            this._gameOverDiv = div;
+
+            document.getElementById('restart-btn').addEventListener('click', () => {
+                this.resetGame();
+            });
+        }
+
+        this._gameOverDiv.style.display = 'flex';
+    }
+
+    resetGame() {
+        this.healthPoints = 100;
+        this.gameOver = false;
+        this.deliveredHales = 0;
+        this.scoreTime = 0;
+        this.keys = {};
+        this.wagonHasHale = false;
+
+        this.setInitialWagonPose();
+        this.wagon.carriedHale = [];
+        this.wagon.speed = 0;
+
+        this.generateRocks();
+        this.generateHales();
+
+        if (this._gameOverDiv) {
+            this._gameOverDiv.style.display = 'none';
+        }
     }
 }

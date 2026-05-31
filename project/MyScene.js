@@ -120,9 +120,6 @@ const DROP_ZONE_RADIUS = Math.max(BARN_FOOTPRINT_WIDTH, FENCE_WIDTH) / 2;
 const WAGON_START_X = DROP_ZONE_X;
 const WAGON_START_Z = DROP_ZONE_Z;
 const WAGON_START_ORIENTATION = Math.PI / 2 + SAFE_ZONE_ROTATION_Y;
-const WAGON_BARN_RESET_X = BARN_X;
-const WAGON_BARN_RESET_Z = BARN_Z;
-const WAGON_BARN_RESET_ORIENTATION = BARN_ROTATION_Y;
 const WAGON_BARN_COLLISION_POINTS = [
     { x: -2.2, z: -3.2 },
     { x:  2.2, z: -3.2 },
@@ -228,7 +225,7 @@ export class MyScene extends CGFscene {
             }
 
             if ([
-                'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyP', 'KeyL', 'KeyR',
+                'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyP', 'KeyL', 'KeyR','KeyF', 'KeyC',
                 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'
             ].includes(e.code)) {
                 e.preventDefault();
@@ -237,7 +234,15 @@ export class MyScene extends CGFscene {
                     document.activeElement.blur();
                 }
             }
+            if (e.code === 'KeyF') {
+                this.setCameraView('Driver');
+            }
+
+            if (e.code === 'KeyC') {
+                this.setCameraView('Chase');
+            }
         });
+        
         document.addEventListener('keyup', (e) => this.keys[e.code] = false);
     }
 
@@ -732,7 +737,7 @@ export class MyScene extends CGFscene {
 
         const pressed = !!this.keys['KeyR'];
         if (pressed && !this.prevRpressed && (this.isInDropZone() || this.isInFencedSafeZone())) {
-            this.setWagonPose(WAGON_BARN_RESET_X, WAGON_BARN_RESET_Z, WAGON_BARN_RESET_ORIENTATION);
+            this.setWagonPose(WAGON_START_X, WAGON_START_Z, WAGON_START_ORIENTATION);
             this.keys['KeyR'] = false;
             this.prevRpressed = false;
             return true;
@@ -1940,8 +1945,7 @@ export class MyScene extends CGFscene {
         };
 
         this._worldLabels = {
-            barn: createLabel('Dropping Point Here!'),
-            safeZone: createLabel('Healing Point!')
+            safeZone: createLabel('Drop the Hay Here!')
         };
     }
 

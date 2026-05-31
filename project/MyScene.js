@@ -6,7 +6,7 @@ import { MyPath, PATH_CONTROL_POINTS } from './MyPath.js';
 import { MyWagon } from './MyWagon.js';
 import { MyBarn } from './MyBarn.js';
 import { MyFence } from './MyFence.js';
-import { MyDropZone } from './MyDropZone.js';
+import { MySafeZone } from './MySafeZone.js';
 import { MyFloraField } from './MyFloraField.js';
 import { MyHaleField } from './MyHaleField.js';
 import { MyRockField } from './MyRockField.js';
@@ -88,8 +88,7 @@ const FENCE_SPACING = 2;
 const FENCE_GATE_WIDTH = 8.5;
 const FENCE_BARN_GAP = 2.6;
 const BARN_FENCE_SAFE_ZONE_MARGIN = 1.25;
-const DROP_ZONE_RADIUS = 4.5;
-const DROP_ZONE_HEIGHT_OFFSET = 0.5;
+const DROP_ZONE_HEIGHT_OFFSET = 0.16;
 const BARN_X = -25;
 const BARN_Z = 15;
 const BARN_SCALE = 1.8;
@@ -104,11 +103,12 @@ const BARN_DOOR_WIDTH = 3.6 * BARN_SCALE;
 const BARN_DOOR_COLLISION_CLEARANCE = 0.9;
 const BARN_WAGON_COLLISION_RADIUS = 0.45;
 const BARN_WALL_COLLISION_THICKNESS = 0.35;
-const WAGON_START_X = BARN_X;
-const WAGON_START_Z = BARN_Z - BARN_FOOTPRINT_DEPTH / 2 + 3.3;
-const WAGON_START_ORIENTATION = 0;
 const DROP_ZONE_X = BARN_X - BARN_FOOTPRINT_WIDTH / 2 - FENCE_BARN_GAP - FENCE_WIDTH / 2;
 const DROP_ZONE_Z = BARN_Z;
+const DROP_ZONE_RADIUS = Math.max(FENCE_WIDTH, BARN_FOOTPRINT_DEPTH) / 2;
+const WAGON_START_X = DROP_ZONE_X;
+const WAGON_START_Z = DROP_ZONE_Z;
+const WAGON_START_ORIENTATION = 0;
 const WAGON_BARN_COLLISION_POINTS = [
     { x: -2.2, z: -3.2 },
     { x:  2.2, z: -3.2 },
@@ -359,17 +359,17 @@ export class MyScene extends CGFscene {
                 shininess: 1
             }),
             dropZone: this.createMaterial({
-                ambient: [1, 0, 0, 1],
-                diffuse: [1, 0, 0, 1],
-                specular: [0.2, 0, 0, 1],
-                emission: [0.6, 0, 0, 1],
+                ambient: [0.08, 0.70, 0.22, 0.35],
+                diffuse: [0.12, 0.95, 0.35, 0.35],
+                specular: [0.08, 0.20, 0.08, 0.35],
+                emission: [0.02, 0.35, 0.10, 0.35],
                 shininess: 10
             }),
             dropZoneActive: this.createMaterial({
-                ambient: [0.05, 0.8, 0.25, 1],
-                diffuse: [0.10, 1.0, 0.35, 1],
-                specular: [0.15, 0.45, 0.15, 1],
-                emission: [0.02, 0.7, 0.18, 1],
+                ambient: [0.10, 0.85, 0.28, 0.50],
+                diffuse: [0.18, 1.0, 0.45, 0.50],
+                specular: [0.16, 0.45, 0.16, 0.50],
+                emission: [0.04, 0.55, 0.16, 0.50],
                 shininess: 14
             }),
             rocks: this.textures.rocks.map((texture, index) => this.createMaterial({
@@ -483,7 +483,7 @@ export class MyScene extends CGFscene {
         this.barn = new MyBarn(this);
         this.barnFoundation = new MyUnitCubeQuad(this);
         this.fence = new MyFence(this);
-        this.dropZone = new MyDropZone(this, DROP_ZONE_RADIUS, 64, 0.90);
+        this.dropZone = new MySafeZone(this, FENCE_WIDTH, BARN_FOOTPRINT_DEPTH, 18);
         this.updateTerrainBoundObjects();
         this.updateDropZoneState();
         this.controlPointMarker = new MyHalfSphere(this, 0.3, 8, 4, 0);
@@ -583,6 +583,18 @@ export class MyScene extends CGFscene {
         return this.isInBarnFenceSafeZone(x, z, buffer);
     }
 
+    getFencedSafeZoneBounds(buffer = 0) {
+        const halfWidth = FENCE_WIDTH / 2 + buffer;
+        const halfDepth = BARN_FOOTPRINT_DEPTH / 2 + buffer;
+
+        return {
+            minX: DROP_ZONE_X - halfWidth,
+            maxX: DROP_ZONE_X + halfWidth,
+            minZ: DROP_ZONE_Z - halfDepth,
+            maxZ: DROP_ZONE_Z + halfDepth
+        };
+    }
+
     getDriveSurfaceHeightAt(x, z) {
         if (this.isOnBarnFoundation(x, z)) {
             return this.getBarnFoundationTopY();
@@ -666,9 +678,13 @@ export class MyScene extends CGFscene {
     isInDropZone() {
         if (!this.wagon) return false;
 
-        const dx = this.wagon.position.x - DROP_ZONE_X;
-        const dz = this.wagon.position.z - DROP_ZONE_Z;
-        return Math.sqrt(dx * dx + dz * dz) <= DROP_ZONE_RADIUS;
+        const bounds = this.getFencedSafeZoneBounds();
+        return (
+            this.wagon.position.x >= bounds.minX &&
+            this.wagon.position.x <= bounds.maxX &&
+            this.wagon.position.z >= bounds.minZ &&
+            this.wagon.position.z <= bounds.maxZ
+        );
     }
 
     updateDropZoneState() {
@@ -1534,18 +1550,23 @@ export class MyScene extends CGFscene {
     }
 
     displayDropZone() {
-        if (!this.dropZone) return;
+        if (!this.dropZone || !this.dropZoneActive) return;
 
         const wasCulling = this.gl.isEnabled(this.gl.CULL_FACE);
+        const wasBlending = this.gl.isEnabled(this.gl.BLEND);
 
         this.pushMatrix();
+        this.gl.enable(this.gl.BLEND);
         this.gl.disable(this.gl.CULL_FACE);
         this.gl.enable(this.gl.POLYGON_OFFSET_FILL);
         this.gl.polygonOffset(-2, -4);
-        (this.dropZoneActive ? this.materials.dropZoneActive : this.materials.dropZone).apply();
+        this.materials.dropZoneActive.apply();
         this.translate(DROP_ZONE_X, 0, DROP_ZONE_Z);
         this.dropZone.display();
         this.gl.disable(this.gl.POLYGON_OFFSET_FILL);
+        if (!wasBlending) {
+            this.gl.disable(this.gl.BLEND);
+        }
         if (wasCulling) {
             this.gl.enable(this.gl.CULL_FACE);
         }

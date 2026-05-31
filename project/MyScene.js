@@ -230,6 +230,8 @@ export class MyScene extends CGFscene {
         this.instructionsOpen = false;
         this.audioUnlocked = false;
         this.lastSoundTimes = {};
+        this.allSoundsEnabled = true;
+        this.soundEffectsEnabled = true;
         this.ambianceMusicEnabled = true;
         this.barnFoundationStats = null;
 
@@ -444,6 +446,8 @@ export class MyScene extends CGFscene {
     }
 
     playSound(name, cooldownMs = 0) {
+        if (!this.allSoundsEnabled) return;
+        if (!this.soundEffectsEnabled) return;
         if (!this.audioUnlocked || !this.sounds?.[name]) return;
 
         const now = performance.now();
@@ -490,6 +494,7 @@ export class MyScene extends CGFscene {
 
         if (
             this.ambianceMusicEnabled &&
+            this.allSoundsEnabled &&
             this.audioUnlocked &&
             this.gameStarted &&
             !this.gameOver &&
@@ -501,6 +506,24 @@ export class MyScene extends CGFscene {
         } else {
             audio.pause();
         }
+    }
+
+    updateSoundEffects() {
+        if (this.soundEffectsEnabled) return;
+
+        for (const name of Object.keys(this.sounds || {})) {
+            if (name !== 'ambiance') {
+                this.stopSound(name);
+            }
+        }
+    }
+
+    updateAllSounds() {
+        this.soundEffectsEnabled = this.allSoundsEnabled;
+        this.ambianceMusicEnabled = this.allSoundsEnabled;
+
+        this.updateSoundEffects();
+        this.updateAmbianceMusic();
     }
 
     initMaterials() {

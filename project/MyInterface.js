@@ -64,6 +64,10 @@ export class MyInterface extends CGFinterface {
     addSceneControls() {
         const folder = this.gui.addFolder('Scene');
 
+        folder.add(this.scene, 'allSoundsEnabled')
+            .name('All sounds')
+            .onChange(() => this.scene.updateAllSounds());
+
         folder.add(this.scene, 'ambianceMusicEnabled')
             .name('Ambiance music')
             .onChange(() => this.scene.updateAmbianceMusic());

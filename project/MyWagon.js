@@ -224,6 +224,13 @@ export class MyWagon extends CGFobject {
         this.scene.popMatrix();
     }
 
+    getHorseFrontWorld(offset = 9.5) {
+        return {
+            x: this.position.x + Math.sin(this.orientation) * offset,
+            z: this.position.z + Math.cos(this.orientation) * offset
+        };
+    }
+
     update(deltaTime, keys, halesArray, speedMult = 1.0, canDropHales = false) {
         const dt = deltaTime / 1000;
 
@@ -255,11 +262,12 @@ export class MyWagon extends CGFobject {
 
         if (keys['KeyP'] && !this.prevPpressed&& this.carriedHale.length < this.maxHales && halesArray) {
             const interactionRadius = 6.0;
+            const horseFront = this.getHorseFrontWorld();
 
             for (let haleItem of halesArray) {
                 if (!haleItem.isPickedUp) {
-                    let dx = this.position.x - haleItem.x;
-                    let dz = this.position.z - haleItem.z;
+                    let dx = horseFront.x - haleItem.x;
+                    let dz = horseFront.z - haleItem.z;
                     let distance = Math.sqrt(dx * dx + dz * dz);
 
                     if (distance < interactionRadius) {

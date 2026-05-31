@@ -133,7 +133,9 @@ const WAGON_BARN_COLLISION_POINTS = [
     { x: -1.5, z:  6.4 },
     { x:  1.5, z:  6.4 },
     { x: -1.5, z:  8.5 },
-    { x:  1.5, z:  8.5 }
+    { x:  1.5, z:  8.5 }, 
+    { x: -1.5, z: 10.5 },
+    { x:  1.5, z: 10.5 }
 ];
 function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
@@ -2104,7 +2106,7 @@ export class MyScene extends CGFscene {
             `;
             div.innerHTML = `
                 <h1 style="font-size:3rem; margin-bottom:0.5rem;">Game Over</h1>
-                <p style="font-size:1.2rem; margin-bottom:2rem;">Your wagon was destroyed.</p>
+                <p style="font-size:1.2rem; margin-bottom:2rem;">You didn't complete the mission Try again.</p>
                 <button id="restart-btn" style="
                     padding: 0.75rem 2rem;
                     font-size: 1.1rem;

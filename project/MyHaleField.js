@@ -32,14 +32,15 @@ export class MyHaleField {
     getTarget(wagon, interactionRadius = 4.0) {
         if (!wagon) return null;
 
+        const front = wagon.getHorseFrontWorld ? wagon.getHorseFrontWorld() : wagon.position;
         let closestHale = null;
         let closestDistance = interactionRadius;
 
         for (const haleItem of this.items) {
             if (haleItem.isPickedUp) continue;
 
-            const dx = wagon.position.x - haleItem.x;
-            const dz = wagon.position.z - haleItem.z;
+            const dx = front.x - haleItem.x;
+            const dz = front.z - haleItem.z;
             const distance = Math.sqrt(dx * dx + dz * dz);
 
             if (distance < closestDistance) {
@@ -61,6 +62,7 @@ export class MyHaleField {
         if (!wagon) return;
 
         const targetHale = this.getTarget(wagon, this.config.visibilityRadius);
+        const front = wagon.getHorseFrontWorld ? wagon.getHorseFrontWorld() : wagon.position;
 
         for (const haleData of this.items) {
             if (haleData.isPickedUp) continue;

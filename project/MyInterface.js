@@ -64,11 +64,9 @@ export class MyInterface extends CGFinterface {
     addSceneControls() {
         const folder = this.gui.addFolder('Scene');
 
-        folder.add(this.scene, 'showTerrain')
-            .name('Terrain');
-
-        folder.add(this.scene, 'showRocks')
-            .name('Rocks');
+        folder.add(this.scene, 'ambianceMusicEnabled')
+            .name('Ambiance music')
+            .onChange(() => this.scene.updateAmbianceMusic());
 
         folder.add(this.scene, 'displayTexturedClouds')
             .name('Textured clouds');

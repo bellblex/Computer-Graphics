@@ -32,14 +32,17 @@ const AUDIO_PATHS = {
     pickHay: 'audio/pick-hay.mp3',
     rockCollision: 'audio/rock-collision.mp3',
     healed: 'audio/healed.mp3',
-    gameOver: 'audio/game-over.mp3'
+    gameOver: 'audio/game-over.mp3',
+    ambiance: 'audio/ambiance.mp3'
 };
 const GAMEPLAY_SOUND_VOLUME = 0.25;
+const AMBIANCE_MUSIC_VOLUME = 0.08;
 const AUDIO_VOLUMES = {
     pickHay: GAMEPLAY_SOUND_VOLUME,
     rockCollision: GAMEPLAY_SOUND_VOLUME,
     healed: GAMEPLAY_SOUND_VOLUME,
-    gameOver: GAMEPLAY_SOUND_VOLUME
+    gameOver: GAMEPLAY_SOUND_VOLUME,
+    ambiance: AMBIANCE_MUSIC_VOLUME
 };
 
 const BRANCH_CONTROL_POINTS = [
@@ -226,11 +229,13 @@ export class MyScene extends CGFscene {
         this.instructionsOpen = false;
         this.audioUnlocked = false;
         this.lastSoundTimes = {};
+        this.ambianceMusicEnabled = true;
 
         this.cameraView = 'Chase';
         this.cameraYaw = 0;
         this.cameraPitch = 0;
         this.cameraLookDistance = 80;
+        this.cameraLookCustomized = false;
         this.groundYaw = 0;
         this.groundPitch = 18;
         this.resetCamera = this.resetCamera.bind(this);
@@ -313,6 +318,7 @@ export class MyScene extends CGFscene {
         this.cameraPitch = clamp(this.cameraPitch, -85, 85);
 
         if (changed) {
+            this.cameraLookCustomized = true;
             this.applyCameraLookFromAngles();
         }
     }
@@ -364,6 +370,7 @@ export class MyScene extends CGFscene {
             const audio = new Audio(path);
             audio.preload = 'auto';
             audio.volume = AUDIO_VOLUMES[name] ?? 0.35;
+            audio.loop = name === 'ambiance';
             this.sounds[name] = audio;
         }
     }
@@ -383,8 +390,10 @@ export class MyScene extends CGFscene {
                 })
                 .catch(() => {
                     audio.muted = false;
-                });
+            });
         }
+
+        this.updateAmbianceMusic();
     }
 
     playSound(name, cooldownMs = 0) {
@@ -406,6 +415,25 @@ export class MyScene extends CGFscene {
 
         audio.pause();
         audio.currentTime = 0;
+    }
+
+    updateAmbianceMusic() {
+        const audio = this.sounds?.ambiance;
+        if (!audio) return;
+
+        audio.volume = AMBIANCE_MUSIC_VOLUME;
+
+        if (
+            this.ambianceMusicEnabled &&
+            this.audioUnlocked &&
+            this.gameStarted &&
+            !this.gameOver &&
+            !this.gameWon
+        ) {
+            audio.play().catch(() => {});
+        } else {
+            audio.pause();
+        }
     }
 
     initMaterials() {
@@ -1000,6 +1028,7 @@ export class MyScene extends CGFscene {
         this.gameOver = true;
         this.wagon.speed = 0;
         this.keys = {};
+        this.updateAmbianceMusic();
         this.playSound('gameOver');
         this.updateHUDVisibility();
     }
@@ -1012,6 +1041,7 @@ export class MyScene extends CGFscene {
             this.gameWon = true;
             this.wagon.speed = 0;
             this.keys = {};
+            this.updateAmbianceMusic();
             this.updateHUDVisibility();
             this.displayWinScreen();
         }
@@ -1345,6 +1375,7 @@ export class MyScene extends CGFscene {
 
     setCameraView(view = this.cameraView) {
         this.cameraView = view;
+        this.cameraLookCustomized = false;
         this.updateCameraClipping();
 
         if (view === 'Ground') {
@@ -1482,7 +1513,11 @@ export class MyScene extends CGFscene {
         const targetZ = driverZ + Math.cos(angle) * lookDistance;
 
         this.camera.setPosition(vec3.fromValues(driverX, driverY, driverZ));
-        this.camera.setTarget(vec3.fromValues(targetX, targetY, targetZ));
+        if (this.cameraLookCustomized) {
+            this.applyCameraLookFromAngles();
+        } else {
+            this.camera.setTarget(vec3.fromValues(targetX, targetY, targetZ));
+        }
     }
 
     updateChaseCamera() {
@@ -1500,7 +1535,11 @@ export class MyScene extends CGFscene {
         const targetZ = this.wagon.position.z + Math.cos(angle) * lookAhead;
 
         this.camera.setPosition(vec3.fromValues(cameraX, cameraY, cameraZ));
-        this.camera.setTarget(vec3.fromValues(targetX, targetY, targetZ));
+        if (this.cameraLookCustomized) {
+            this.applyCameraLookFromAngles();
+        } else {
+            this.camera.setTarget(vec3.fromValues(targetX, targetY, targetZ));
+        }
     }
 
     updateCameraForCurrentView() {
@@ -2437,6 +2476,7 @@ export class MyScene extends CGFscene {
         this.gameStarted = true;
         this.keys = {};
         this.lastTime = 0;
+        this.updateAmbianceMusic();
 
         if (this._startDiv) {
             this._startDiv.style.display = 'none';
@@ -2504,6 +2544,7 @@ export class MyScene extends CGFscene {
         this.setInitialWagonPose();
         this.wagon.carriedHale = [];
         this.wagon.speed = 0;
+        this.updateAmbianceMusic();
 
         this.generateRocks();
         this.generateHales();

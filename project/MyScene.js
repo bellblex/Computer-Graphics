@@ -854,7 +854,7 @@ export class MyScene extends CGFscene {
         this.wagon.pitch = 0;
         this.wagon.roll = 0;
         this.updateWagonTerrainPose();
-        this.updateCameraForCurrentView();
+        this.updateCameraForCurrentView(true);
     }
 
     updateWagonResetControl() {
@@ -1542,7 +1542,7 @@ export class MyScene extends CGFscene {
         }
     }
 
-    updateCameraForCurrentView() {
+    updateCameraForCurrentView(includeFollowViews = false) {
         if (this.cameraView === 'Driver') {
             this.updateDriverCamera();
             return;
@@ -1553,7 +1553,9 @@ export class MyScene extends CGFscene {
             return;
         }
 
-        this.updateFollowCameraView(this.cameraView);
+        if (includeFollowViews) {
+            this.updateFollowCameraView(this.cameraView, true);
+        }
     }
 
     syncCameraAnglesFromCurrentView() {

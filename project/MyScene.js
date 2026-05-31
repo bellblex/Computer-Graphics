@@ -78,7 +78,7 @@ const PANORAMA_SIZE = 100;
 const TERRAIN_HEIGHT_SCALE = 10;
 const FLOWER_COUNT = 500;
 const GRASS_PATCH_COUNT = 3000;
-const HALE_COUNT = 20;
+const HALE_COUNT = 1;
 const WAGON_HEIGHT_OFFSET = 2.1;
 const WAGON_SLOPE_HALF_LENGTH = 2.6;
 const WAGON_SLOPE_HALF_WIDTH = 1.5;
@@ -199,6 +199,7 @@ export class MyScene extends CGFscene {
         this.lastHaleRestore = 0;
         this.gameStarted = false;
         this.gameOver = false;
+        this.gameWon = false;
         this.deliveredHales = 0;
         this.scoreTime = 0;
         this.dropZoneActive = false;
@@ -870,6 +871,18 @@ export class MyScene extends CGFscene {
         this.keys = {};
     }
 
+    checkWinCondition() {
+        if (this.gameOver || this.gameWon) return;
+        if (this.hale.length === 0) return;
+
+        if (this.deliveredHales >= this.hale.length) {
+            this.gameWon = true;
+            this.wagon.speed = 0;
+            this.keys = {};
+            this.displayWinScreen();
+        }
+    }
+
     getWagonBarnCollisionWorldPoints(pose = this.wagon) {
         const poseX = pose.x ?? pose.position?.x ?? 0;
         const poseZ = pose.z ?? pose.position?.z ?? 0;
@@ -1481,7 +1494,7 @@ export class MyScene extends CGFscene {
             return;
         }
 
-        if (this.gameOver) return;
+        if (this.gameOver || this.gameWon) return;
 
         if (deltaTime > 200 || !this.wagon) return;
 
@@ -1530,6 +1543,7 @@ export class MyScene extends CGFscene {
             this.haleField.update(t);
         }
 
+        this.checkWinCondition();
         this.updateHUD();
     }
 
@@ -2079,6 +2093,56 @@ export class MyScene extends CGFscene {
         this.updateHUDVisibility();
     }
 
+    displayWinScreen() {
+        if (!this._winDiv) {
+            const div = document.createElement('div');
+            div.id = 'win-overlay';
+            div.style.cssText = `
+                position: fixed;
+                inset: 0;
+                background: linear-gradient(rgba(12,18,13,0.72), rgba(12,18,13,0.84));
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                font-family: sans-serif;
+                color: white;
+                z-index: 9999;
+                text-align: center;
+                user-select: none;
+            `;
+            div.innerHTML = `
+                <h1 style="font-size:3rem; margin:0 0 0.75rem;">🎉 You Won!</h1>
+                <p style="font-size:1.1rem; line-height:1.5; max-width:520px; margin:0 0 0.5rem;">
+                    All hay has been delivered!
+                </p>
+                <p id="win-time" style="font-size:1.3rem; font-weight:bold; margin:0 0 2rem;">
+                    Time: 0s
+                </p>
+                <button id="win-restart-btn" style="
+                    padding: 0.8rem 2.4rem;
+                    font-size: 1.15rem;
+                    font-weight: bold;
+                    background: #4caf50;
+                    color: white;
+                    border: none;
+                    border-radius: 8px;
+                    cursor: pointer;
+                    box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+                ">Play Again</button>
+            `;
+            document.body.appendChild(div);
+            this._winDiv = div;
+
+            document.getElementById('win-restart-btn').addEventListener('click', () => {
+                this.resetGame();
+            });
+        }
+
+        document.getElementById('win-time').textContent = `Time: ${Math.floor(this.scoreTime)}s`;
+        this._winDiv.style.display = 'flex';
+    }
+
     startGame() {
         if (this.gameStarted || this.gameOver) return;
 
@@ -2140,6 +2204,7 @@ export class MyScene extends CGFscene {
         this.healthPoints = 100;
         this.gameStarted = true;
         this.gameOver = false;
+        this.gameWon = false;
         this.deliveredHales = 0;
         this.scoreTime = 0;
         this.lastHaleRestore = 0;
@@ -2160,6 +2225,10 @@ export class MyScene extends CGFscene {
 
         if (this._startDiv) {
             this._startDiv.style.display = 'none';
+        }
+
+        if (this._winDiv) {
+            this._winDiv.style.display = 'none';
         }
 
         this.updateHUDVisibility();

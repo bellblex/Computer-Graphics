@@ -149,6 +149,7 @@ export class MyScene extends CGFscene {
 
         this.axis = new CGFaxis(this);
         this.initHUD();
+        this.displayStartScreen();
     }
 
     randHash(i, salt) {
@@ -181,6 +182,7 @@ export class MyScene extends CGFscene {
         this.healthPoints = 100;
         this.lastRockDamage = 0;
         this.lastHaleRestore = 0;
+        this.gameStarted = false;
         this.gameOver = false;
         this.deliveredHales = 0;
         this.scoreTime = 0;
@@ -199,6 +201,12 @@ export class MyScene extends CGFscene {
         this.lastTime = 0;
         document.addEventListener('keydown', (e) => {
             this.keys[e.code] = true;
+
+            if (!this.gameStarted && !this.gameOver && ['Enter', 'Space'].includes(e.code)) {
+                e.preventDefault();
+                this.startGame();
+                return;
+            }
 
             if ([
                 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyP', 'KeyL',
@@ -1191,6 +1199,11 @@ export class MyScene extends CGFscene {
         const deltaTime = t - this.lastTime;
         this.lastTime = t;
 
+        if (!this.gameStarted) {
+            this.updateHUD();
+            return;
+        }
+
         if (this.gameOver) return;
 
         if (deltaTime > 200 || !this.wagon) return;
@@ -1586,6 +1599,14 @@ export class MyScene extends CGFscene {
             delivered: document.getElementById('hud-delivered'),
             time:      document.getElementById('hud-time'),
         };
+        this.updateHUDVisibility();
+    }
+
+    updateHUDVisibility() {
+        const hud = document.getElementById('game-hud');
+        if (hud) {
+            hud.style.display = this.gameStarted ? 'block' : 'none';
+        }
     }
 
     updateHUD() {
@@ -1600,6 +1621,68 @@ export class MyScene extends CGFscene {
         this._hud.hales.textContent     = '🌾 ' + carried + ' / 2';
         this._hud.delivered.textContent = '📦 Entregues: ' + this.deliveredHales;
         this._hud.time.textContent      = '⏱ ' + Math.floor(this.scoreTime) + 's';
+    }
+
+    displayStartScreen() {
+        if (!this._startDiv) {
+            const div = document.createElement('div');
+            div.id = 'start-game-overlay';
+            div.style.cssText = `
+                position: fixed;
+                inset: 0;
+                background: linear-gradient(rgba(12,18,13,0.72), rgba(12,18,13,0.84));
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                font-family: sans-serif;
+                color: white;
+                z-index: 9999;
+                text-align: center;
+                user-select: none;
+            `;
+            div.innerHTML = `
+                <h1 style="font-size:3rem; margin:0 0 0.75rem;">Barn Run</h1>
+                <p style="font-size:1.1rem; line-height:1.5; max-width:520px; margin:0 0 2rem;">
+                    Collect hay, deliver it to the fenced safe zone, and keep the wagon away from rocks.
+                </p>
+                <button id="start-game-btn" style="
+                    padding: 0.8rem 2.4rem;
+                    font-size: 1.15rem;
+                    font-weight: bold;
+                    background: #4caf50;
+                    color: white;
+                    border: none;
+                    border-radius: 8px;
+                    cursor: pointer;
+                    box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+                ">Start Game</button>
+                <p style="font-size:0.85rem; margin-top:1rem; opacity:0.8;">Press Enter or Space</p>
+            `;
+            document.body.appendChild(div);
+            this._startDiv = div;
+
+            document.getElementById('start-game-btn').addEventListener('click', () => {
+                this.startGame();
+            });
+        }
+
+        this._startDiv.style.display = this.gameStarted ? 'none' : 'flex';
+        this.updateHUDVisibility();
+    }
+
+    startGame() {
+        if (this.gameStarted || this.gameOver) return;
+
+        this.gameStarted = true;
+        this.keys = {};
+        this.lastTime = 0;
+
+        if (this._startDiv) {
+            this._startDiv.style.display = 'none';
+        }
+
+        this.updateHUDVisibility();
     }
 
     displayGameOverScreen() {
@@ -1647,6 +1730,7 @@ export class MyScene extends CGFscene {
 
     resetGame() {
         this.healthPoints = 100;
+        this.gameStarted = true;
         this.gameOver = false;
         this.deliveredHales = 0;
         this.scoreTime = 0;
@@ -1663,5 +1747,11 @@ export class MyScene extends CGFscene {
         if (this._gameOverDiv) {
             this._gameOverDiv.style.display = 'none';
         }
+
+        if (this._startDiv) {
+            this._startDiv.style.display = 'none';
+        }
+
+        this.updateHUDVisibility();
     }
 }

@@ -75,10 +75,11 @@ export class MyHale extends CGFobject {
         this.arrowBob = Math.sin(t * 0.003) * 0.3;
     }
 
-    display(isPickedUp = false, isTarget = false, isVisible = true) {
+    display(isPickedUp = false, isTarget = false, isVisible = true, distanceToCamera = 0) {
         this.scene.gl.disable(this.scene.gl.CULL_FACE);
 
-        const showBody = isPickedUp || isVisible;
+        const HAY_VISIBILITY_DISTANCE = 15.0;
+        const showBody = isPickedUp || (isVisible && distanceToCamera < HAY_VISIBILITY_DISTANCE);
 
         if (!isPickedUp && isVisible && isTarget) {
             this.drawTargetPulse();

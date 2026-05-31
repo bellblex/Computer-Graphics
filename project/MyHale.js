@@ -75,7 +75,7 @@ export class MyHale extends CGFobject {
         this.arrowBob = Math.sin(t * 0.003) * 0.3;
     }
 
-    display(isPickedUp = false, isTarget = false, isVisible = true, distanceToCamera = 0) {
+    display(isPickedUp = false, isTarget = false, isVisible = true, distanceToCamera = 0, inDropZone = false) {
         this.scene.gl.disable(this.scene.gl.CULL_FACE);
 
         const HAY_VISIBILITY_DISTANCE = 15.0;
@@ -108,7 +108,7 @@ export class MyHale extends CGFobject {
             this.scene.popMatrix();
         }
 
-        if (!isPickedUp) {
+        if (!isPickedUp && !inDropZone) {
             this.drawArrow();
         }
 

@@ -808,7 +808,15 @@ export class MyScene extends CGFscene {
     isInDropZone() {
         if (!this.wagon) return false;
 
-        return this.isOnBarnFoundation(this.wagon.position.x, this.wagon.position.z);
+        const local = this.worldToBarnLayoutPoint(this.wagon.position.x, this.wagon.position.z);
+        const bounds = this.getFencedSafeZoneBounds();
+
+        return (
+            local.x >= bounds.minX &&
+            local.x <= bounds.maxX &&
+            local.z >= bounds.minZ &&
+            local.z <= bounds.maxZ
+        );
     }
 
     updateDropZoneState() {

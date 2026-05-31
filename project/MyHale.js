@@ -27,7 +27,7 @@ export class MyHale extends CGFobject {
         this.hayEndMaterial.setDiffuse(0.90, 0.75, 0.35, 1.0);
         this.hayEndMaterial.setSpecular(0.03, 0.02, 0.01, 1.0);
         this.hayEndMaterial.setShininess(2.0);
-        this.hayEndMaterial.loadTexture('textures/hay.png');
+        this.hayEndMaterial.loadTexture('textures/dark_wood.png');
         this.hayEndMaterial.setTextureWrap('REPEAT', 'REPEAT');
 
         this.arrowMaterial = new CGFappearance(this.scene);
@@ -46,6 +46,7 @@ export class MyHale extends CGFobject {
     }
 
     drawArrow() {
+
         this.arrowMaterial.apply();
 
         this.scene.pushMatrix();

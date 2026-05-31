@@ -11,7 +11,7 @@ export class MyHorse extends CGFobject {
         this.appearance.setDiffuse(0.95, 0.90, 0.82, 1.0);
         this.appearance.setSpecular(0.08, 0.07, 0.06, 1.0);
         this.appearance.setShininess(8);
-        this.appearance.loadTexture('textures/Horse_diffuse_2.jpg');
+        this.appearance.loadTexture('textures/horse.jpg');
         this.appearance.setTextureWrap('REPEAT', 'REPEAT');
     }
 

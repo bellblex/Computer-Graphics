@@ -112,6 +112,10 @@ const BARN_DOOR_WIDTH = 3.6 * BARN_SCALE;
 const BARN_DOOR_COLLISION_CLEARANCE = 3.2;
 const BARN_WAGON_COLLISION_RADIUS = 0.45;
 const BARN_WALL_COLLISION_THICKNESS = 0.24;
+const BARN_COLLISION_WALL_INSET = 0;
+const BARN_OBSTACLE_BACKOFF_DISTANCE = 0.25;
+const WAGON_OBSTACLE_BACKOFF_DISTANCE = 1.35;
+const WAGON_BARN_RESET_LOCAL_Z = -1.0;
 const DROP_ZONE_LOCAL_X = FENCE_FORWARD_OFFSET;
 const DROP_ZONE_LOCAL_Z = -BARN_FOOTPRINT_WIDTH / 2 - FENCE_BARN_GAP - FENCE_ROAD_CLEARANCE - FENCE_WIDTH / 2;
 const DROP_ZONE_X = BARN_X + DROP_ZONE_LOCAL_X * Math.cos(SAFE_ZONE_ROTATION_Y) + DROP_ZONE_LOCAL_Z * Math.sin(SAFE_ZONE_ROTATION_Y);
@@ -724,6 +728,13 @@ export class MyScene extends CGFscene {
         this.setWagonPose(WAGON_START_X, WAGON_START_Z, WAGON_START_ORIENTATION);
     }
 
+    setWagonBarnResetPose() {
+        if (!this.wagon) return;
+
+        const resetOffset = this.barnLocalVectorToWorld(0, WAGON_BARN_RESET_LOCAL_Z);
+        this.setWagonPose(BARN_X + resetOffset.x, BARN_Z + resetOffset.z, BARN_ROTATION_Y);
+    }
+
     setWagonPose(x, z, orientation) {
         if (!this.wagon) return;
 
@@ -735,14 +746,27 @@ export class MyScene extends CGFscene {
         this.wagon.pitch = 0;
         this.wagon.roll = 0;
         this.updateWagonTerrainPose();
+        this.updateCameraForCurrentView();
     }
 
     updateWagonResetControl() {
         if (!this.wagon) return false;
 
         const pressed = !!this.keys['KeyR'];
-        if (pressed && !this.prevRpressed && (this.isInDropZone() || this.isInFencedSafeZone())) {
-            this.setWagonPose(WAGON_START_X, WAGON_START_Z, WAGON_START_ORIENTATION);
+        const isInBarn = this.isOnBarnFoundation(this.wagon.position.x, this.wagon.position.z);
+        const canResetWagon = isInBarn || this.isInDropZone() || this.isInFencedSafeZone();
+
+        if (pressed && !this.prevRpressed && canResetWagon) {
+            if (isInBarn) {
+                this.setWagonBarnResetPose();
+            } else {
+                this.setInitialWagonPose();
+            }
+
+            if (this.cameraView === 'Chase') {
+                this.setCameraView('Driver');
+            }
+
             this.keys['KeyR'] = false;
             this.prevRpressed = false;
             return true;
@@ -921,6 +945,28 @@ export class MyScene extends CGFscene {
         }));
     }
 
+    pushWagonBackFromObstacle(previousWagonPose, backoffDistance = WAGON_OBSTACLE_BACKOFF_DISTANCE) {
+        if (!this.wagon || !previousWagonPose) return;
+
+        const currentX = this.wagon.position.x;
+        const currentZ = this.wagon.position.z;
+        let backX = previousWagonPose.x - currentX;
+        let backZ = previousWagonPose.z - currentZ;
+        const distance = Math.sqrt(backX * backX + backZ * backZ);
+
+        if (distance > 0.0001) {
+            backX /= distance;
+            backZ /= distance;
+        } else {
+            backX = -Math.sin(this.wagon.orientation);
+            backZ = -Math.cos(this.wagon.orientation);
+        }
+
+        this.wagon.position.x = previousWagonPose.x + backX * backoffDistance;
+        this.wagon.position.z = previousWagonPose.z + backZ * backoffDistance;
+        this.wagon.speed = 0;
+    }
+
     crossesBarnWall(prevPoint, currentPoint, halfWidth, halfDepth, doorHalfWidth, vehicleCenterX) {
         const prevLocal = this.toBarnLocalPoint(prevPoint.x, prevPoint.z);
         const currentLocal = this.toBarnLocalPoint(currentPoint.x, currentPoint.z);
@@ -933,7 +979,7 @@ export class MyScene extends CGFscene {
         const dz = currentZ - prevZ;
         const walls = [
             { axis: 'z', value: halfDepth, door: true },
-            { axis: 'z', value: -halfDepth, door: true },
+            { axis: 'z', value: -halfDepth, door: false },
             { axis: 'x', value: halfWidth, door: false },
             { axis: 'x', value: -halfWidth, door: false }
         ];
@@ -974,8 +1020,8 @@ export class MyScene extends CGFscene {
     checkBarnCollision(previousWagonPose = null) {
         if (!this.wagon) return;
 
-        const halfWidth = BARN_FOOTPRINT_WIDTH / 2;
-        const halfDepth = BARN_FOOTPRINT_DEPTH / 2;
+        const halfWidth = BARN_FOOTPRINT_WIDTH / 2 - BARN_COLLISION_WALL_INSET;
+        const halfDepth = BARN_FOOTPRINT_DEPTH / 2 - BARN_COLLISION_WALL_INSET;
         const radius = BARN_WAGON_COLLISION_RADIUS;
         const wallBand = BARN_WALL_COLLISION_THICKNESS + radius;
         const doorHalfWidth = Math.max(0, BARN_DOOR_WIDTH / 2 + BARN_DOOR_COLLISION_CLEARANCE);
@@ -996,10 +1042,7 @@ export class MyScene extends CGFscene {
             ));
 
             if (crossedBlockedWall) {
-                this.wagon.position.x = previousWagonPose.x;
-                this.wagon.position.z = previousWagonPose.z;
-                this.wagon.orientation = previousWagonPose.orientation;
-                this.wagon.speed = -Math.sign(this.wagon.speed) * Math.min(Math.abs(this.wagon.speed) * 0.6, 3.0);;
+                this.pushWagonBackFromObstacle(previousWagonPose, BARN_OBSTACLE_BACKOFF_DISTANCE);
                 return;
             }
         }
@@ -1033,7 +1076,7 @@ export class MyScene extends CGFscene {
 
             if (nearFrontWall && !alignedWithDoor) {
                 correctionZ = Math.min(correctionZ, halfDepth + radius - localZ);
-            } else if (nearBackWall && !alignedWithDoor) {
+            } else if (nearBackWall) {
                 correctionZ = Math.max(correctionZ, -halfDepth - radius - localZ);
             } else if (nearRightWall) {
                 correctionX = Math.min(correctionX, halfWidth + radius - localX);
@@ -1108,10 +1151,7 @@ export class MyScene extends CGFscene {
             ));
 
             if (crossedBlockedWall) {
-                this.wagon.position.x = previousWagonPose.x;
-                this.wagon.position.z = previousWagonPose.z;
-                this.wagon.orientation = previousWagonPose.orientation;
-                this.wagon.speed = -Math.sign(this.wagon.speed) * Math.min(Math.abs(this.wagon.speed) * 0.6, 3.0);;
+                this.pushWagonBackFromObstacle(previousWagonPose);
                 return;
             }
         }
@@ -1348,7 +1388,7 @@ export class MyScene extends CGFscene {
 
         const angle = this.wagon.orientation;
         const seatOffsetZ = 3.5;
-        const seatOffsetY = 2.5;
+        const seatOffsetY = 2.0;
         const driverX = this.wagon.position.x + Math.sin(angle) * seatOffsetZ;
         const driverY = this.wagon.position.y + seatOffsetY;
         const driverZ = this.wagon.position.z + Math.cos(angle) * seatOffsetZ;
@@ -1387,7 +1427,10 @@ export class MyScene extends CGFscene {
 
         if (this.cameraView === 'Chase') {
             this.updateChaseCamera();
+            return;
         }
+
+        this.updateFollowCameraView(this.cameraView);
     }
 
     syncCameraAnglesFromCurrentView() {

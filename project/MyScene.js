@@ -945,7 +945,7 @@ export class MyScene extends CGFscene {
                 this.wagon.position.x = previousWagonPose.x;
                 this.wagon.position.z = previousWagonPose.z;
                 this.wagon.orientation = previousWagonPose.orientation;
-                this.wagon.speed = 0;
+                this.wagon.speed = -Math.sign(this.wagon.speed) * Math.min(Math.abs(this.wagon.speed) * 0.6, 3.0);;
                 return;
             }
         }
@@ -993,7 +993,7 @@ export class MyScene extends CGFscene {
         const worldCorrection = this.barnLocalVectorToWorld(correctionX, correctionZ);
         this.wagon.position.x += worldCorrection.x;
         this.wagon.position.z += worldCorrection.z;
-        this.wagon.speed = 0;
+        this.wagon.speed = -Math.sign(this.wagon.speed) * Math.min(Math.abs(this.wagon.speed) * 0.6, 3.0);;
     }
 
     crossesFenceWall(prevPoint, currentPoint, bounds) {
@@ -1057,7 +1057,7 @@ export class MyScene extends CGFscene {
                 this.wagon.position.x = previousWagonPose.x;
                 this.wagon.position.z = previousWagonPose.z;
                 this.wagon.orientation = previousWagonPose.orientation;
-                this.wagon.speed = 0;
+                this.wagon.speed = -Math.sign(this.wagon.speed) * Math.min(Math.abs(this.wagon.speed) * 0.6, 3.0);;
                 return;
             }
         }

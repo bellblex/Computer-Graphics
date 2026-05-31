@@ -61,6 +61,8 @@ const BRANCH_Z_CONTROL_POINTS = [
 const TERRAIN_DIVISIONS = 160;
 const CAMERA_TERRAIN_CLEARANCE = 2.5;
 const PASSIVE_DRAIN_INTERVAL = 3.0;
+const SAFE_ZONE_HEAL_INTERVAL = 1.0;
+const SAFE_ZONE_HEAL_AMOUNT = 5;
 const ROCK_VARIANT_COUNT = 10;
 const ROCK_COUNT = 140;
 const ROCK_MIN_SCALE = 0.45;
@@ -86,11 +88,18 @@ const HALE_HEIGHT_OFFSET = 0.15;
 const FENCE_WIDTH = 14;
 const FENCE_SPACING = 2;
 const FENCE_GATE_WIDTH = 8.5;
-const FENCE_BARN_GAP = 2.6;
+const FENCE_BARN_GAP = 2.0;
+const FENCE_ROAD_CLEARANCE = 0.0;
+const FENCE_FORWARD_OFFSET = -1.0;
+const FENCE_HEIGHT_OFFSET = 0.08;
+const FENCE_WAGON_COLLISION_RADIUS = 0.45;
+const FENCE_WALL_COLLISION_THICKNESS = 0.45;
 const BARN_FENCE_SAFE_ZONE_MARGIN = 1.25;
 const DROP_ZONE_HEIGHT_OFFSET = 0.16;
-const BARN_X = -25;
-const BARN_Z = 15;
+const BARN_X = -36;
+const BARN_Z = 8;
+const SAFE_ZONE_ROTATION_Y = -10 * DEG_TO_RAD;
+const BARN_ROTATION_Y = Math.PI / 2 + SAFE_ZONE_ROTATION_Y;
 const BARN_SCALE = 1.8;
 const BARN_MODEL_WIDTH = 9.2;
 const BARN_MODEL_DEPTH = 6.6;
@@ -100,15 +109,20 @@ const BARN_FOUNDATION_MARGIN = 0.0;
 const BARN_FOUNDATION_CLEARANCE = 0.08;
 const BARN_FOUNDATION_MIN_THICKNESS = 0.45;
 const BARN_DOOR_WIDTH = 3.6 * BARN_SCALE;
-const BARN_DOOR_COLLISION_CLEARANCE = 0.9;
+const BARN_DOOR_COLLISION_CLEARANCE = 3.2;
 const BARN_WAGON_COLLISION_RADIUS = 0.45;
-const BARN_WALL_COLLISION_THICKNESS = 0.35;
-const DROP_ZONE_X = BARN_X - BARN_FOOTPRINT_WIDTH / 2 - FENCE_BARN_GAP - FENCE_WIDTH / 2;
-const DROP_ZONE_Z = BARN_Z;
-const DROP_ZONE_RADIUS = Math.max(FENCE_WIDTH, BARN_FOOTPRINT_DEPTH) / 2;
+const BARN_WALL_COLLISION_THICKNESS = 0.24;
+const DROP_ZONE_LOCAL_X = FENCE_FORWARD_OFFSET;
+const DROP_ZONE_LOCAL_Z = -BARN_FOOTPRINT_WIDTH / 2 - FENCE_BARN_GAP - FENCE_ROAD_CLEARANCE - FENCE_WIDTH / 2;
+const DROP_ZONE_X = BARN_X + DROP_ZONE_LOCAL_X * Math.cos(SAFE_ZONE_ROTATION_Y) + DROP_ZONE_LOCAL_Z * Math.sin(SAFE_ZONE_ROTATION_Y);
+const DROP_ZONE_Z = BARN_Z - DROP_ZONE_LOCAL_X * Math.sin(SAFE_ZONE_ROTATION_Y) + DROP_ZONE_LOCAL_Z * Math.cos(SAFE_ZONE_ROTATION_Y);
+const DROP_ZONE_RADIUS = Math.max(BARN_FOOTPRINT_WIDTH, FENCE_WIDTH) / 2;
 const WAGON_START_X = DROP_ZONE_X;
 const WAGON_START_Z = DROP_ZONE_Z;
-const WAGON_START_ORIENTATION = 0;
+const WAGON_START_ORIENTATION = Math.PI / 2 + SAFE_ZONE_ROTATION_Y;
+const WAGON_BARN_RESET_X = BARN_X;
+const WAGON_BARN_RESET_Z = BARN_Z;
+const WAGON_BARN_RESET_ORIENTATION = BARN_ROTATION_Y;
 const WAGON_BARN_COLLISION_POINTS = [
     { x: -2.2, z: -3.2 },
     { x:  2.2, z: -3.2 },
@@ -149,6 +163,7 @@ export class MyScene extends CGFscene {
 
         this.axis = new CGFaxis(this);
         this.initHUD();
+        this.initWorldLabels();
         this.displayStartScreen();
     }
 
@@ -198,6 +213,7 @@ export class MyScene extends CGFscene {
         this.resetCamera = this.resetCamera.bind(this);
 
         this.keys = {};
+        this.prevRpressed = false;
         this.lastTime = 0;
         document.addEventListener('keydown', (e) => {
             this.keys[e.code] = true;
@@ -209,7 +225,7 @@ export class MyScene extends CGFscene {
             }
 
             if ([
-                'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyP', 'KeyL',
+                'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyP', 'KeyL', 'KeyR',
                 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'
             ].includes(e.code)) {
                 e.preventDefault();
@@ -483,7 +499,7 @@ export class MyScene extends CGFscene {
         this.barn = new MyBarn(this);
         this.barnFoundation = new MyUnitCubeQuad(this);
         this.fence = new MyFence(this);
-        this.dropZone = new MySafeZone(this, FENCE_WIDTH, BARN_FOOTPRINT_DEPTH, 18);
+        this.dropZone = new MySafeZone(this, BARN_FOOTPRINT_DEPTH, FENCE_WIDTH, 18);
         this.updateTerrainBoundObjects();
         this.updateDropZoneState();
         this.controlPointMarker = new MyHalfSphere(this, 0.3, 8, 4, 0);
@@ -539,43 +555,100 @@ export class MyScene extends CGFscene {
         return this.getBarnFoundationStats().maxHeight + BARN_FOUNDATION_CLEARANCE;
     }
 
+    toBarnLocalPoint(x, z) {
+        const dx = x - BARN_X;
+        const dz = z - BARN_Z;
+        const sin = Math.sin(BARN_ROTATION_Y);
+        const cos = Math.cos(BARN_ROTATION_Y);
+
+        return {
+            x: dx * cos - dz * sin,
+            z: dx * sin + dz * cos
+        };
+    }
+
+    barnLocalVectorToWorld(x, z) {
+        const sin = Math.sin(BARN_ROTATION_Y);
+        const cos = Math.cos(BARN_ROTATION_Y);
+
+        return {
+            x: x * cos + z * sin,
+            z: -x * sin + z * cos
+        };
+    }
+
+    barnLayoutPointToWorld(x, z) {
+        const dx = x - BARN_X;
+        const dz = z - BARN_Z;
+        const sin = Math.sin(SAFE_ZONE_ROTATION_Y);
+        const cos = Math.cos(SAFE_ZONE_ROTATION_Y);
+
+        return {
+            x: BARN_X + dx * cos + dz * sin,
+            z: BARN_Z - dx * sin + dz * cos
+        };
+    }
+
+    worldToBarnLayoutPoint(x, z) {
+        const dx = x - BARN_X;
+        const dz = z - BARN_Z;
+        const sin = Math.sin(SAFE_ZONE_ROTATION_Y);
+        const cos = Math.cos(SAFE_ZONE_ROTATION_Y);
+
+        return {
+            x: BARN_X + dx * cos - dz * sin,
+            z: BARN_Z + dx * sin + dz * cos
+        };
+    }
+
+    barnLayoutVectorToWorld(x, z) {
+        const sin = Math.sin(SAFE_ZONE_ROTATION_Y);
+        const cos = Math.cos(SAFE_ZONE_ROTATION_Y);
+
+        return {
+            x: x * cos + z * sin,
+            z: -x * sin + z * cos
+        };
+    }
+
     isOnBarnFoundation(x, z) {
         const halfWidth = BARN_FOOTPRINT_WIDTH / 2 + BARN_FOUNDATION_MARGIN;
         const halfDepth = BARN_FOOTPRINT_DEPTH / 2 + BARN_FOUNDATION_MARGIN;
+        const local = this.toBarnLocalPoint(x, z);
 
         return (
-            x >= BARN_X - halfWidth &&
-            x <= BARN_X + halfWidth &&
-            z >= BARN_Z - halfDepth &&
-            z <= BARN_Z + halfDepth
+            local.x >= -halfWidth &&
+            local.x <= halfWidth &&
+            local.z >= -halfDepth &&
+            local.z <= halfDepth
         );
     }
 
     getBarnFenceSafeZoneBounds(buffer = 0) {
-        const barnLeftX = BARN_X - BARN_FOOTPRINT_WIDTH / 2;
-        const barnRightX = BARN_X + BARN_FOOTPRINT_WIDTH / 2;
-        const barnBackZ = BARN_Z - BARN_FOOTPRINT_DEPTH / 2;
-        const barnFrontZ = BARN_Z + BARN_FOOTPRINT_DEPTH / 2;
-        const fenceRightX = barnLeftX - FENCE_BARN_GAP;
-        const fenceLeftX = fenceRightX - FENCE_WIDTH;
+        const barnLeftX = BARN_X - BARN_FOOTPRINT_DEPTH / 2 + FENCE_FORWARD_OFFSET;
+        const barnRightX = BARN_X + BARN_FOOTPRINT_DEPTH / 2 + FENCE_FORWARD_OFFSET;
+        const barnBackZ = BARN_Z - BARN_FOOTPRINT_WIDTH / 2;
+        const barnFrontZ = BARN_Z + BARN_FOOTPRINT_WIDTH / 2;
+        const fenceBackZ = barnBackZ - FENCE_BARN_GAP - FENCE_ROAD_CLEARANCE - FENCE_WIDTH;
         const margin = BARN_FENCE_SAFE_ZONE_MARGIN + buffer;
 
         return {
-            minX: fenceLeftX - margin,
+            minX: barnLeftX - margin,
             maxX: barnRightX + margin,
-            minZ: barnBackZ - margin,
+            minZ: fenceBackZ - margin,
             maxZ: barnFrontZ + margin
         };
     }
 
     isInBarnFenceSafeZone(x, z, buffer = 0) {
+        const local = this.worldToBarnLayoutPoint(x, z);
         const bounds = this.getBarnFenceSafeZoneBounds(buffer);
 
         return (
-            x >= bounds.minX &&
-            x <= bounds.maxX &&
-            z >= bounds.minZ &&
-            z <= bounds.maxZ
+            local.x >= bounds.minX &&
+            local.x <= bounds.maxX &&
+            local.z >= bounds.minZ &&
+            local.z <= bounds.maxZ
         );
     }
 
@@ -583,16 +656,44 @@ export class MyScene extends CGFscene {
         return this.isInBarnFenceSafeZone(x, z, buffer);
     }
 
-    getFencedSafeZoneBounds(buffer = 0) {
-        const halfWidth = FENCE_WIDTH / 2 + buffer;
-        const halfDepth = BARN_FOOTPRINT_DEPTH / 2 + buffer;
+    getFenceLayoutBounds() {
+        const leftX = BARN_X - BARN_FOOTPRINT_DEPTH / 2 + FENCE_FORWARD_OFFSET;
+        const rightX = BARN_X + BARN_FOOTPRINT_DEPTH / 2 + FENCE_FORWARD_OFFSET;
+        const backZ = BARN_Z - BARN_FOOTPRINT_WIDTH / 2 - FENCE_BARN_GAP - FENCE_ROAD_CLEARANCE - FENCE_WIDTH;
+        const frontZ = backZ + FENCE_WIDTH;
 
         return {
-            minX: DROP_ZONE_X - halfWidth,
-            maxX: DROP_ZONE_X + halfWidth,
-            minZ: DROP_ZONE_Z - halfDepth,
-            maxZ: DROP_ZONE_Z + halfDepth
+            leftX,
+            rightX,
+            backZ,
+            frontZ
         };
+    }
+
+    getFencedSafeZoneBounds(buffer = 0) {
+        const halfWidth = BARN_FOOTPRINT_DEPTH / 2 + buffer;
+        const halfDepth = FENCE_WIDTH / 2 + buffer;
+
+        return {
+            minX: BARN_X + DROP_ZONE_LOCAL_X - halfWidth,
+            maxX: BARN_X + DROP_ZONE_LOCAL_X + halfWidth,
+            minZ: BARN_Z + DROP_ZONE_LOCAL_Z - halfDepth,
+            maxZ: BARN_Z + DROP_ZONE_LOCAL_Z + halfDepth
+        };
+    }
+
+    isInFencedSafeZone() {
+        if (!this.wagon) return false;
+
+        const local = this.worldToBarnLayoutPoint(this.wagon.position.x, this.wagon.position.z);
+        const bounds = this.getFencedSafeZoneBounds();
+
+        return (
+            local.x >= bounds.minX &&
+            local.x <= bounds.maxX &&
+            local.z >= bounds.minZ &&
+            local.z <= bounds.maxZ
+        );
     }
 
     getDriveSurfaceHeightAt(x, z) {
@@ -606,11 +707,35 @@ export class MyScene extends CGFscene {
     setInitialWagonPose() {
         if (!this.wagon) return;
 
-        this.wagon.position.x = WAGON_START_X;
-        this.wagon.position.z = WAGON_START_Z;
-        this.wagon.orientation = WAGON_START_ORIENTATION;
+        this.setWagonPose(WAGON_START_X, WAGON_START_Z, WAGON_START_ORIENTATION);
+    }
+
+    setWagonPose(x, z, orientation) {
+        if (!this.wagon) return;
+
+        this.wagon.position.x = x;
+        this.wagon.position.z = z;
+        this.wagon.orientation = orientation;
         this.wagon.speed = 0;
+        this.wagon.frontWheelSteer = 0;
+        this.wagon.pitch = 0;
+        this.wagon.roll = 0;
         this.updateWagonTerrainPose();
+    }
+
+    updateWagonResetControl() {
+        if (!this.wagon) return false;
+
+        const pressed = !!this.keys['KeyR'];
+        if (pressed && !this.prevRpressed && (this.isInDropZone() || this.isInFencedSafeZone())) {
+            this.setWagonPose(WAGON_BARN_RESET_X, WAGON_BARN_RESET_Z, WAGON_BARN_RESET_ORIENTATION);
+            this.keys['KeyR'] = false;
+            this.prevRpressed = false;
+            return true;
+        }
+
+        this.prevRpressed = pressed;
+        return false;
     }
 
     updateTerrainBoundObjects() {
@@ -678,18 +803,12 @@ export class MyScene extends CGFscene {
     isInDropZone() {
         if (!this.wagon) return false;
 
-        const bounds = this.getFencedSafeZoneBounds();
-        return (
-            this.wagon.position.x >= bounds.minX &&
-            this.wagon.position.x <= bounds.maxX &&
-            this.wagon.position.z >= bounds.minZ &&
-            this.wagon.position.z <= bounds.maxZ
-        );
+        return this.isOnBarnFoundation(this.wagon.position.x, this.wagon.position.z);
     }
 
     updateDropZoneState() {
-        this.dropZoneActive = this.isInDropZone();
-        this.dropZoneStatus = this.dropZoneActive ? 'Inside' : 'Outside';
+        this.dropZoneActive = this.isInFencedSafeZone();
+        this.dropZoneStatus = this.dropZoneActive ? 'Safe' : 'Outside';
     }
 
     getTargetHale(interactionRadius = 4.0) {
@@ -746,15 +865,18 @@ export class MyScene extends CGFscene {
     }
 
     crossesBarnWall(prevPoint, currentPoint, halfWidth, halfDepth, doorHalfWidth, vehicleCenterX) {
-        const prevX = prevPoint.x - BARN_X;
-        const prevZ = prevPoint.z - BARN_Z;
-        const currentX = currentPoint.x - BARN_X;
-        const currentZ = currentPoint.z - BARN_Z;
+        const prevLocal = this.toBarnLocalPoint(prevPoint.x, prevPoint.z);
+        const currentLocal = this.toBarnLocalPoint(currentPoint.x, currentPoint.z);
+        const vehicleCenterLocal = this.toBarnLocalPoint(vehicleCenterX, this.wagon.position.z);
+        const prevX = prevLocal.x;
+        const prevZ = prevLocal.z;
+        const currentX = currentLocal.x;
+        const currentZ = currentLocal.z;
         const dx = currentX - prevX;
         const dz = currentZ - prevZ;
         const walls = [
             { axis: 'z', value: halfDepth, door: true },
-            { axis: 'z', value: -halfDepth, door: false },
+            { axis: 'z', value: -halfDepth, door: true },
             { axis: 'x', value: halfWidth, door: false },
             { axis: 'x', value: -halfWidth, door: false }
         ];
@@ -781,7 +903,7 @@ export class MyScene extends CGFscene {
             if (
                 wall.door &&
                 Math.abs(crossX) <= doorHalfWidth &&
-                Math.abs(vehicleCenterX - BARN_X) <= doorHalfWidth
+                Math.abs(vehicleCenterLocal.x) <= doorHalfWidth
             ) {
                 continue;
             }
@@ -801,6 +923,7 @@ export class MyScene extends CGFscene {
         const wallBand = BARN_WALL_COLLISION_THICKNESS + radius;
         const doorHalfWidth = Math.max(0, BARN_DOOR_WIDTH / 2 + BARN_DOOR_COLLISION_CLEARANCE);
         const vehicleCenterX = this.wagon.position.x;
+        const vehicleCenterLocal = this.toBarnLocalPoint(this.wagon.position.x, this.wagon.position.z);
         let correctionX = 0;
         let correctionZ = 0;
 
@@ -831,8 +954,9 @@ export class MyScene extends CGFscene {
         })) {
             const worldX = point.x;
             const worldZ = point.z;
-            const localX = worldX - BARN_X;
-            const localZ = worldZ - BARN_Z;
+            const localPoint = this.toBarnLocalPoint(worldX, worldZ);
+            const localX = localPoint.x;
+            const localZ = localPoint.z;
 
             if (
                 Math.abs(localX) > halfWidth + radius ||
@@ -847,12 +971,12 @@ export class MyScene extends CGFscene {
             const nearLeftWall = localX < -halfWidth + wallBand;
             const alignedWithDoor = (
                 Math.abs(localX) <= doorHalfWidth &&
-                Math.abs(vehicleCenterX - BARN_X) <= doorHalfWidth
+                Math.abs(vehicleCenterLocal.x) <= doorHalfWidth
             );
 
             if (nearFrontWall && !alignedWithDoor) {
                 correctionZ = Math.min(correctionZ, halfDepth + radius - localZ);
-            } else if (nearBackWall) {
+            } else if (nearBackWall && !alignedWithDoor) {
                 correctionZ = Math.max(correctionZ, -halfDepth - radius - localZ);
             } else if (nearRightWall) {
                 correctionX = Math.min(correctionX, halfWidth + radius - localX);
@@ -863,8 +987,127 @@ export class MyScene extends CGFscene {
 
         if (correctionX === 0 && correctionZ === 0) return;
 
-        this.wagon.position.x += correctionX;
-        this.wagon.position.z += correctionZ;
+        const worldCorrection = this.barnLocalVectorToWorld(correctionX, correctionZ);
+        this.wagon.position.x += worldCorrection.x;
+        this.wagon.position.z += worldCorrection.z;
+        this.wagon.speed = 0;
+    }
+
+    crossesFenceWall(prevPoint, currentPoint, bounds) {
+        const prevLocal = this.worldToBarnLayoutPoint(prevPoint.x, prevPoint.z);
+        const currentLocal = this.worldToBarnLayoutPoint(currentPoint.x, currentPoint.z);
+        const dx = currentLocal.x - prevLocal.x;
+        const dz = currentLocal.z - prevLocal.z;
+        const walls = [
+            { axis: 'z', value: bounds.backZ, gate: false },
+            { axis: 'z', value: bounds.frontZ, gate: false },
+            { axis: 'x', value: bounds.leftX, gate: false }
+        ];
+
+        for (const wall of walls) {
+            const delta = wall.axis === 'x' ? dx : dz;
+            if (Math.abs(delta) < 0.0001) continue;
+
+            const start = wall.axis === 'x' ? prevLocal.x : prevLocal.z;
+            const end = wall.axis === 'x' ? currentLocal.x : currentLocal.z;
+            const crosses = (start - wall.value) * (end - wall.value) <= 0;
+            if (!crosses) continue;
+
+            const t = (wall.value - start) / delta;
+            if (t < 0 || t > 1) continue;
+
+            const crossX = prevLocal.x + dx * t;
+            const crossZ = prevLocal.z + dz * t;
+            const withinWallSpan = wall.axis === 'x'
+                ? crossZ >= bounds.backZ && crossZ <= bounds.frontZ
+                : crossX >= bounds.leftX && crossX <= bounds.rightX;
+
+            if (!withinWallSpan) continue;
+            return true;
+        }
+
+        return false;
+    }
+
+    checkFenceCollision(previousWagonPose = null) {
+        if (!this.wagon) return;
+
+        const bounds = this.getFenceLayoutBounds();
+        const radius = FENCE_WAGON_COLLISION_RADIUS;
+        const wallBand = FENCE_WALL_COLLISION_THICKNESS + radius;
+        const centerLocal = this.worldToBarnLayoutPoint(this.wagon.position.x, this.wagon.position.z);
+        let correctionX = 0;
+        let correctionZ = 0;
+
+        if (previousWagonPose) {
+            const previousPoints = this.getWagonBarnCollisionWorldPoints(previousWagonPose);
+            const currentPoints = this.getWagonBarnCollisionWorldPoints({
+                x: this.wagon.position.x,
+                z: this.wagon.position.z,
+                orientation: this.wagon.orientation
+            });
+            const crossedBlockedWall = currentPoints.some((point, index) => (
+                this.crossesFenceWall(previousPoints[index], point, bounds)
+            ));
+
+            if (crossedBlockedWall) {
+                this.wagon.position.x = previousWagonPose.x;
+                this.wagon.position.z = previousWagonPose.z;
+                this.wagon.orientation = previousWagonPose.orientation;
+                this.wagon.speed = 0;
+                return;
+            }
+        }
+
+        for (const point of this.getWagonBarnCollisionWorldPoints({
+            x: this.wagon.position.x,
+            z: this.wagon.position.z,
+            orientation: this.wagon.orientation
+        })) {
+            const local = this.worldToBarnLayoutPoint(point.x, point.z);
+
+            if (
+                local.x < bounds.leftX - wallBand ||
+                local.x > bounds.rightX + wallBand ||
+                local.z < bounds.backZ - wallBand ||
+                local.z > bounds.frontZ + wallBand
+            ) {
+                continue;
+            }
+
+            const nearLeftWall = Math.abs(local.x - bounds.leftX) <= wallBand;
+            const nearBackWall = Math.abs(local.z - bounds.backZ) <= wallBand;
+            const nearFrontWall = Math.abs(local.z - bounds.frontZ) <= wallBand;
+
+            if (nearLeftWall) {
+                const correction = centerLocal.x >= bounds.leftX
+                    ? bounds.leftX + radius - local.x
+                    : bounds.leftX - radius - local.x;
+                correctionX = centerLocal.x >= bounds.leftX
+                    ? Math.max(correctionX, correction)
+                    : Math.min(correctionX, correction);
+            } else if (nearFrontWall) {
+                const correction = centerLocal.z <= bounds.frontZ
+                    ? bounds.frontZ - radius - local.z
+                    : bounds.frontZ + radius - local.z;
+                correctionZ = centerLocal.z <= bounds.frontZ
+                    ? Math.min(correctionZ, correction)
+                    : Math.max(correctionZ, correction);
+            } else if (nearBackWall) {
+                const correction = centerLocal.z >= bounds.backZ
+                    ? bounds.backZ + radius - local.z
+                    : bounds.backZ - radius - local.z;
+                correctionZ = centerLocal.z >= bounds.backZ
+                    ? Math.max(correctionZ, correction)
+                    : Math.min(correctionZ, correction);
+            }
+        }
+
+        if (correctionX === 0 && correctionZ === 0) return;
+
+        const worldCorrection = this.barnLayoutVectorToWorld(correctionX, correctionZ);
+        this.wagon.position.x += worldCorrection.x;
+        this.wagon.position.z += worldCorrection.z;
         this.wagon.speed = 0;
     }
 
@@ -1234,21 +1477,33 @@ export class MyScene extends CGFscene {
         const wasInDropZone = this.isInDropZone();
         const carriedHalesBefore = this.wagon.carriedHale.length;
 
+        if (this.updateWagonResetControl()) {
+            this.updateCameraForCurrentView();
+            this.updateDropZoneState();
+            this.updateHUD();
+            return;
+        }
+
         this.wagon.update(deltaTime, this.keys, this.hale, speedMult, wasInDropZone);
 
         const deliveredNow = Math.max(0, carriedHalesBefore - this.wagon.carriedHale.length);
         if (wasInDropZone && deliveredNow > 0) {
             this.deliveredHales += deliveredNow;
-            this.restoreHealth(deliveredNow * 25);
         }
 
         this.checkRockCollisions();
         this.checkBarnCollision(previousWagonPose);
+        this.checkFenceCollision(previousWagonPose);
         this.updateWagonTerrainPose();
         this.updateCameraForCurrentView();
         this.updateCameraLookControls(deltaTime);
         this.updateDropZoneState();
         this.scoreTime += deltaTime / 1000;
+
+        if (this.dropZoneActive && this.scoreTime - this.lastHaleRestore >= SAFE_ZONE_HEAL_INTERVAL) {
+            this.restoreHealth(SAFE_ZONE_HEAL_AMOUNT);
+            this.lastHaleRestore = this.scoreTime;
+        }
 
         const passiveDrainInterval = PASSIVE_DRAIN_INTERVAL;
         const drainTicks = Math.floor(this.scoreTime / passiveDrainInterval) - 
@@ -1289,6 +1544,7 @@ export class MyScene extends CGFscene {
         this.displayFences();
         this.displayDropZone();
         this.displayClouds();
+        this.updateWorldLabels();
 
         if (this.gameOver) {
             this.displayGameOverScreen();
@@ -1465,13 +1721,14 @@ export class MyScene extends CGFscene {
         this.barn.posX = 0;
         this.barn.posY = 0;
         this.barn.posZ = 0;
-        this.barn.rotationY = 0;
-        this.barn.scaleFactor = 1;
+        this.barn.rotationY = BARN_ROTATION_Y;
+        this.barn.scaleFactor = BARN_SCALE;
 
         if (this.barnFoundation) {
             this.pushMatrix();
             this.materials.foundation.apply();
             this.translate(BARN_X, foundationBottomY + foundationHeight / 2, BARN_Z);
+            this.rotate(BARN_ROTATION_Y, 0, 1, 0);
             this.scale(
                 BARN_FOOTPRINT_WIDTH,
                 foundationHeight,
@@ -1483,7 +1740,6 @@ export class MyScene extends CGFscene {
 
         this.pushMatrix();
         this.translate(BARN_X, y, BARN_Z);
-        this.scale(BARN_SCALE, BARN_SCALE, BARN_SCALE);
         this.barn.display();
         this.popMatrix();
     }
@@ -1497,43 +1753,41 @@ export class MyScene extends CGFscene {
     displayFences() {
         if (!this.fence) return;
 
-        const barnLeftX = BARN_X - BARN_FOOTPRINT_WIDTH / 2;
-        const barnBackZ = BARN_Z - BARN_FOOTPRINT_DEPTH / 2;
-        const barnFrontZ = BARN_Z + BARN_FOOTPRINT_DEPTH / 2;
-        const fenceWidth = FENCE_WIDTH;
         const spacing = FENCE_SPACING;
-        const rightX = barnLeftX - FENCE_BARN_GAP;
-        const leftX = rightX - fenceWidth;
-        const backZ = barnBackZ;
-        const frontZ = barnFrontZ;
-        const gateHalfWidth = FENCE_GATE_WIDTH / 2;
+        const leftX = BARN_X - BARN_FOOTPRINT_DEPTH / 2 + FENCE_FORWARD_OFFSET;
+        const rightX = BARN_X + BARN_FOOTPRINT_DEPTH / 2 + FENCE_FORWARD_OFFSET;
+        const backZ = BARN_Z - BARN_FOOTPRINT_WIDTH / 2 - FENCE_BARN_GAP - FENCE_ROAD_CLEARANCE - FENCE_WIDTH;
+        const frontZ = backZ + FENCE_WIDTH;
+        const getPositions = (start, end) => {
+            const count = Math.max(1, Math.round(Math.abs(end - start) / spacing));
+            const positions = [];
 
-        for (let z = backZ; z <= frontZ; z += spacing) {
+            for (let i = 0; i <= count; i++) {
+                positions.push(start + (end - start) * (i / count));
+            }
+
+            return positions;
+        };
+        const displayFenceAt = (localX, localZ, rotationY = 0) => {
+            const pos = this.barnLayoutPointToWorld(localX, localZ);
+
             this.pushMatrix();
-            this.translate(leftX, this.getTerrainHeightAt(leftX, z), z);
-            this.rotate(Math.PI / 2, 0, 1, 0);
+            this.translate(pos.x, this.getTerrainHeightAt(pos.x, pos.z) + FENCE_HEIGHT_OFFSET, pos.z);
+            this.rotate(rotationY, 0, 1, 0);
             this.fence.display();
             this.popMatrix();
+        };
+
+        for (const x of getPositions(leftX, rightX)) {
+            displayFenceAt(x, backZ, SAFE_ZONE_ROTATION_Y);
         }
 
-        for (let x = leftX; x <= rightX; x += spacing) {
-            if (Math.abs(x - DROP_ZONE_X) <= gateHalfWidth) continue;
-
-            const y = this.getTerrainHeightAt(x, frontZ);
-
-            this.pushMatrix();
-            this.translate(x, y, frontZ);
-            this.fence.display();
-            this.popMatrix();
+        for (const x of getPositions(leftX, rightX)) {
+            displayFenceAt(x, frontZ, SAFE_ZONE_ROTATION_Y);
         }
 
-        for (let x = leftX; x <= rightX; x += spacing) {
-            const y = this.getTerrainHeightAt(x, backZ);
-
-            this.pushMatrix();
-            this.translate(x, y, backZ);
-            this.fence.display();
-            this.popMatrix();
+        for (const z of getPositions(backZ, frontZ)) {
+            displayFenceAt(leftX, z, Math.PI / 2 + SAFE_ZONE_ROTATION_Y);
         }
     }
 
@@ -1562,6 +1816,7 @@ export class MyScene extends CGFscene {
         this.gl.polygonOffset(-2, -4);
         this.materials.dropZoneActive.apply();
         this.translate(DROP_ZONE_X, 0, DROP_ZONE_Z);
+        this.rotate(SAFE_ZONE_ROTATION_Y, 0, 1, 0);
         this.dropZone.display();
         this.gl.disable(this.gl.POLYGON_OFFSET_FILL);
         if (!wasBlending) {
@@ -1642,6 +1897,120 @@ export class MyScene extends CGFscene {
         this._hud.hales.textContent     = '🌾 ' + carried + ' / 2';
         this._hud.delivered.textContent = '📦 Entregues: ' + this.deliveredHales;
         this._hud.time.textContent      = '⏱ ' + Math.floor(this.scoreTime) + 's';
+    }
+
+    initWorldLabels() {
+        const createLabel = (text) => {
+            const label = document.createElement('div');
+            label.textContent = text;
+            label.style.cssText = `
+                position: fixed;
+                transform: translate(-50%, -100%);
+                padding: 0.35rem 0.65rem;
+                border-radius: 999px;
+                background: rgba(16, 24, 16, 0.78);
+                border: 1px solid rgba(255, 255, 255, 0.35);
+                color: white;
+                font-family: sans-serif;
+                font-size: 0.78rem;
+                font-weight: bold;
+                letter-spacing: 0.02em;
+                text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
+                pointer-events: none;
+                user-select: none;
+                z-index: 998;
+                white-space: nowrap;
+            `;
+            document.body.appendChild(label);
+            return label;
+        };
+
+        this._worldLabels = {
+            barn: createLabel('Dropping Point Here!'),
+            safeZone: createLabel('Healing Point!')
+        };
+    }
+
+    projectWorldToScreen(x, y, z) {
+        if (!this.camera || !this.camera.position || !this.camera.target || !this.gl?.canvas) {
+            return null;
+        }
+
+        const canvas = this.gl.canvas;
+        const rect = canvas.getBoundingClientRect();
+        const cam = this.camera.position;
+        const target = this.camera.target;
+        const forward = vec3.fromValues(target[0] - cam[0], target[1] - cam[1], target[2] - cam[2]);
+        const forwardLength = vec3.length(forward);
+
+        if (forwardLength <= 0.0001) return null;
+        vec3.scale(forward, forward, 1 / forwardLength);
+
+        const worldUp = vec3.fromValues(0, 1, 0);
+        let right = vec3.create();
+        vec3.cross(right, forward, worldUp);
+
+        if (vec3.length(right) <= 0.0001) {
+            right = vec3.fromValues(1, 0, 0);
+        } else {
+            vec3.normalize(right, right);
+        }
+
+        const up = vec3.create();
+        vec3.cross(up, right, forward);
+        vec3.normalize(up, up);
+
+        const toPoint = vec3.fromValues(x - cam[0], y - cam[1], z - cam[2]);
+        const depth = vec3.dot(toPoint, forward);
+
+        if (depth <= 0.1) return null;
+
+        const aspect = canvas.width / Math.max(1, canvas.height);
+        const fov = this.camera.fov || Math.PI / 4;
+        const halfViewHeight = Math.tan(fov / 2) * depth;
+        const halfViewWidth = halfViewHeight * aspect;
+        const cameraX = vec3.dot(toPoint, right);
+        const cameraY = vec3.dot(toPoint, up);
+        const ndcX = cameraX / halfViewWidth;
+        const ndcY = cameraY / halfViewHeight;
+
+        if (Math.abs(ndcX) > 1.25 || Math.abs(ndcY) > 1.25) return null;
+
+        return {
+            x: rect.left + ((ndcX + 1) / 2) * rect.width,
+            y: rect.top + ((1 - ndcY) / 2) * rect.height
+        };
+    }
+
+    updateWorldLabel(label, worldPoint) {
+        if (!label) return;
+
+        const screenPoint = this.projectWorldToScreen(worldPoint.x, worldPoint.y, worldPoint.z);
+        const visible = !!screenPoint && this.gameStarted && !this.gameOver;
+
+        label.style.display = visible ? 'block' : 'none';
+        if (!visible) return;
+
+        label.style.left = screenPoint.x + 'px';
+        label.style.top = screenPoint.y + 'px';
+    }
+
+    updateWorldLabels() {
+        if (!this._worldLabels) return;
+
+        const barnY = this.getBarnFoundationTopY() + BARN_SCALE * 8.5;
+        const safeZoneY = this.getTerrainHeightAt(DROP_ZONE_X, DROP_ZONE_Z) + 3.0;
+
+        this.updateWorldLabel(this._worldLabels.barn, {
+            x: BARN_X,
+            y: barnY,
+            z: BARN_Z
+        });
+        this.updateWorldLabel(this._worldLabels.safeZone, {
+            x: DROP_ZONE_X,
+            y: safeZoneY,
+            z: DROP_ZONE_Z
+        });
     }
 
     displayStartScreen() {
@@ -1755,7 +2124,9 @@ export class MyScene extends CGFscene {
         this.gameOver = false;
         this.deliveredHales = 0;
         this.scoreTime = 0;
+        this.lastHaleRestore = 0;
         this.keys = {};
+        this.prevRpressed = false;
         this.wagonHasHale = false;
 
         this.setInitialWagonPose();

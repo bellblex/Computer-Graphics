@@ -166,6 +166,7 @@ export class MyScene extends CGFscene {
 
         this.axis = new CGFaxis(this);
         this.initHUD();
+        this.initInstructionsUI();
         this.initWorldLabels();
         this.displayStartScreen();
     }
@@ -208,6 +209,7 @@ export class MyScene extends CGFscene {
         this.scoreTime = 0;
         this.dropZoneActive = false;
         this.dropZoneStatus = 'Outside';
+        this.instructionsOpen = false;
 
         this.cameraView = 'Chase';
         this.cameraYaw = 0;
@@ -221,6 +223,16 @@ export class MyScene extends CGFscene {
         this.prevRpressed = false;
         this.lastTime = 0;
         document.addEventListener('keydown', (e) => {
+            if (this.instructionsOpen) {
+                e.preventDefault();
+
+                if (e.code === 'Escape') {
+                    this.hideInstructionsScreen();
+                }
+
+                return;
+            }
+
             this.keys[e.code] = true;
 
             if (!this.gameStarted && !this.gameOver && ['Enter', 'Space'].includes(e.code)) {
@@ -250,6 +262,7 @@ export class MyScene extends CGFscene {
             if (e.code === 'KeyO') {
                 this.setCameraView('Orbit');
             }
+
         });
         
         document.addEventListener('keyup', (e) => this.keys[e.code] = false);
@@ -919,6 +932,7 @@ export class MyScene extends CGFscene {
         this.gameOver = true;
         this.wagon.speed = 0;
         this.keys = {};
+        this.updateHUDVisibility();
     }
 
     checkWinCondition() {
@@ -929,6 +943,7 @@ export class MyScene extends CGFscene {
             this.gameWon = true;
             this.wagon.speed = 0;
             this.keys = {};
+            this.updateHUDVisibility();
             this.displayWinScreen();
         }
     }
@@ -1563,6 +1578,11 @@ export class MyScene extends CGFscene {
             return;
         }
 
+        if (this.instructionsOpen) {
+            this.updateHUD();
+            return;
+        }
+
         if (this.gameOver || this.gameWon) return;
 
         if (deltaTime > 200 || !this.wagon) return;
@@ -1986,6 +2006,128 @@ export class MyScene extends CGFscene {
         if (hud) {
             hud.style.display = this.gameStarted ? 'block' : 'none';
         }
+
+        if (this._instructionsButton) {
+            this._instructionsButton.style.display = (
+                this.gameStarted &&
+                !this.gameOver &&
+                !this.gameWon &&
+                !this.instructionsOpen
+            ) ? 'block' : 'none';
+        }
+    }
+
+    initInstructionsUI() {
+        const button = document.createElement('button');
+        button.id = 'instructions-button';
+        button.textContent = 'Instructions';
+        button.style.cssText = `
+            position: fixed;
+            top: 16px;
+            left: 240px;
+            z-index: 1000;
+            display: none;
+            padding: 0.65rem 1rem;
+            font-family: sans-serif;
+            font-size: 0.9rem;
+            font-weight: bold;
+            color: white;
+            background: rgba(0,0,0,0.62);
+            border: 1px solid rgba(255,255,255,0.28);
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.28);
+        `;
+        button.addEventListener('click', () => this.showInstructionsScreen());
+        document.body.appendChild(button);
+
+        this._instructionsButton = button;
+        this.updateHUDVisibility();
+    }
+
+    showInstructionsScreen() {
+        this.instructionsOpen = true;
+        this.keys = {};
+
+        if (!this._instructionsDiv) {
+            const div = document.createElement('div');
+            div.id = 'instructions-overlay';
+            div.style.cssText = `
+                position: fixed;
+                inset: 0;
+                z-index: 9999;
+                display: none;
+                align-items: center;
+                justify-content: center;
+                padding: 24px;
+                box-sizing: border-box;
+                font-family: sans-serif;
+                color: white;
+                background: rgba(8, 12, 9, 0.82);
+                user-select: none;
+            `;
+            div.innerHTML = `
+                <div style="
+                    width: min(560px, 100%);
+                    background: rgba(0,0,0,0.68);
+                    border: 1px solid rgba(255,255,255,0.22);
+                    border-radius: 8px;
+                    padding: 28px;
+                    box-shadow: 0 18px 48px rgba(0,0,0,0.45);
+                ">
+                    <h1 style="font-size:2rem; margin:0 0 1rem;">Instructions</h1>
+                    <p style="font-size:1rem; line-height:1.5; margin:0 0 1.2rem;">
+                        Collect hay bales with the wagon, bring them to the fenced drop zone, and avoid rocks to keep your HP above zero.
+                    </p>
+                    <h2 style="font-size:1.05rem; margin:1.2rem 0 0.5rem;">Gameplay</h2>
+                    <ul style="line-height:1.7; margin:0 0 1rem 1.2rem; padding:0;">
+                        <li>Deliver all hay bales to win.</li>
+                        <li>Rocks damage the wagon.</li>
+                        <li>Dropping hay in the safe zone restores HP.</li>
+                    </ul>
+                    <h2 style="font-size:1.05rem; margin:1.2rem 0 0.5rem;">Commands</h2>
+                    <ul style="line-height:1.7; margin:0 0 1.4rem 1.2rem; padding:0;">
+                        <li>W: accelerate</li>
+                        <li>S: slow down</li>
+                        <li>A / D: steer</li>
+                        <li>P: pick up hay</li>
+                        <li>L: drop hay in the safe zone</li>
+                        <li>R: reposition in the barn or safe zone</li>
+                        <li>F / C / O: driver, chase, and orbit cameras</li>
+                        <li>Arrow keys: look around</li>
+                    </ul>
+                    <button id="close-instructions-btn" style="
+                        padding: 0.75rem 1.4rem;
+                        font-size: 1rem;
+                        font-weight: bold;
+                        color: white;
+                        background: #4caf50;
+                        border: none;
+                        border-radius: 8px;
+                        cursor: pointer;
+                    ">Back to Game</button>
+                </div>
+            `;
+            document.body.appendChild(div);
+            this._instructionsDiv = div;
+            document.getElementById('close-instructions-btn').addEventListener('click', () => {
+                this.hideInstructionsScreen();
+            });
+        }
+
+        this._instructionsDiv.style.display = 'flex';
+        this.updateHUDVisibility();
+    }
+
+    hideInstructionsScreen() {
+        this.instructionsOpen = false;
+        this.keys = {};
+
+        if (this._instructionsDiv) {
+            this._instructionsDiv.style.display = 'none';
+        }
+
+        this.updateHUDVisibility();
     }
 
     updateHUD() {

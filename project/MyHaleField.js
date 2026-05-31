@@ -69,9 +69,13 @@ export class MyHaleField {
             const isTarget = haleData === targetHale;
             const y = this.scene.getTerrainHeightAt(haleData.x, haleData.z) + this.config.heightOffset;
 
+            const dx = wagon.position.x - haleData.x;
+            const dz = wagon.position.z - haleData.z;
+            const distanceToWagon = Math.sqrt(dx * dx + dz * dz);
+
             this.scene.pushMatrix();
             this.scene.translate(haleData.x, y, haleData.z);
-            haleData.obj.display(false, isTarget, isVisible);
+            haleData.obj.display(false, isTarget, isVisible, distanceToWagon);
             this.scene.popMatrix();
         }
     }

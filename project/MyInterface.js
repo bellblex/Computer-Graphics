@@ -15,6 +15,7 @@ export class MyInterface extends CGFinterface {
         this.addGameStateControls();
         this.addSunControls();
         this.addSceneControls();
+        this.gui.close();
 
         return true;
     }
@@ -29,7 +30,6 @@ export class MyInterface extends CGFinterface {
         folder.add(this.scene, 'resetCamera')
             .name('Reset preset');
 
-        folder.open();
     }
 
     addSunControls() {
@@ -47,7 +47,6 @@ export class MyInterface extends CGFinterface {
             .name('Size')
             .onChange(() => this.scene.updateSunSize());
 
-        folder.open();
     }
 
     addGameStateControls() {
@@ -60,7 +59,6 @@ export class MyInterface extends CGFinterface {
         folder.add(this.scene, 'scoreTime').name('Score time').listen();
         folder.add(this.scene, 'dropZoneStatus').name('Drop zone').listen();
 
-        folder.open();
     }
 
     addSceneControls() {

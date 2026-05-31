@@ -11,8 +11,8 @@ export class MyHaleField {
         this.items = [];
 
         for (let i = 0, attempts = 0; i < this.config.count && attempts < this.config.count * 8; attempts++) {
-            const t0 = this.scene.randHash(attempts, 40);
-            const t1 = this.scene.randHash(attempts, 41);
+            const t0 = this.scene.randHash(attempts + this.scene.haleSeed, 40);
+            const t1 = this.scene.randHash(attempts + this.scene.haleSeed, 41);
             const angle = t0 * 2 * Math.PI;
             const distance = Math.sqrt(t1) * this.scene.panoramaSize * 0.48;
             const x = Math.cos(angle) * distance;

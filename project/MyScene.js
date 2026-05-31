@@ -443,6 +443,7 @@ export class MyScene extends CGFscene {
     }
 
     initShaders() {
+        
         this.cloudShader = new CGFshader(
             this.gl,
             'shaders/cloud_vert.glsl',

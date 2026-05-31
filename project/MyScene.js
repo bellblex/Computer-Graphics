@@ -11,149 +11,84 @@ import { MyFloraField } from './MyFloraField.js';
 import { MyHaleField } from './MyHaleField.js';
 import { MyRockField } from './MyRockField.js';
 import { MyUnitCubeQuad } from '../tp4/MyUnitCubeQuad.js';
-
-const DEG_TO_RAD = Math.PI / 180;
-
-const SKY_TEXTURE_PATH = 'textures/sky.jpg';
-const CLOUD_TEXTURE_PATH = 'textures/clouds.png';
-const TOP_TERRAIN_TEXTURE_PATH = 'textures/terrain_color.png';
-const TOP_TERRAIN_HEIGHT_MAP_PATH = 'textures/terrain_height.png';
-const ROCK_TEXTURE_SETS = [
-    {
-        diffuse: 'textures/rock_elem/mossy_rock_diff_4k.jpg',
-        height: 'textures/rock_elem/mossy_rock_disp_4k.png'
-    },
-    {
-        diffuse: 'textures/rock_elem2/rocks_ground_06_diff_4k.jpg',
-        height: 'textures/rock_elem2/rocks_ground_06_disp_4k.png'
-    }
-];
-const AUDIO_PATHS = {
-    pickHay: 'audio/pick-hay.mp3',
-    rockCollision: 'audio/rock-collision.mp3',
-    healed: 'audio/healed.mp3',
-    gameOver: 'audio/game-over.mp3',
-    ambiance: 'audio/ambiance.mp3'
-};
-const GAMEPLAY_SOUND_VOLUME = 0.25;
-const AMBIANCE_MUSIC_VOLUME = 0.08;
-const AUDIO_VOLUMES = {
-    pickHay: GAMEPLAY_SOUND_VOLUME,
-    rockCollision: GAMEPLAY_SOUND_VOLUME,
-    healed: GAMEPLAY_SOUND_VOLUME,
-    gameOver: GAMEPLAY_SOUND_VOLUME,
-    ambiance: AMBIANCE_MUSIC_VOLUME
-};
-
-const BRANCH_CONTROL_POINTS = [
-    { x: -56, z: 55 },
-    { x: -30, z: 40 },
-    { x: -20, z: -10 },
-    { x: 22, z: 10 },
-    { x: 48, z: -5 }
-];
-
-const BRANCH_AX_CONTROL_POINTS = [
-    { x: 8, z: 82 },
-    { x: -5, z: 68 },
-    { x: -30, z: 40 },
-    { x: -43, z: 26 }
-];
-
-const BRANCH_XY_CONTROL_POINTS = [
-    { x: -56, z: 55 },
-    { x: -30, z: 40 },
-    { x: 22, z: 10 },
-    { x: 48, z: -5 }
-];
-
-const BRANCH_Z_CONTROL_POINTS = [
-    { x: -25, z: 20 },
-    { x: -20, z: -10 },
-    { x: -10, z: -70 },
-    { x: -5, z: -100 }
-];
-
-const TERRAIN_DIVISIONS = 160;
-const CAMERA_TERRAIN_CLEARANCE = 2.5;
-const PASSIVE_DRAIN_INTERVAL = 3.0;
-const SAFE_ZONE_HEAL_INTERVAL = 1.0;
-const SAFE_ZONE_HEAL_AMOUNT = 5;
-const ROCK_VARIANT_COUNT = 10;
-const ROCK_COUNT = 140;
-const ROCK_MIN_SCALE = 0.45;
-const ROCK_MAX_SCALE = 1.75;
-const ROCK_COLLISION_PADDING = 0.55;
-const ROCK_VISIBILITY_LIFT = 0.22;
-const PATH_HEIGHT_OFFSET = 0.18;
-const PATH_STEPS_PER_SEGMENT = 36;
-const PATH_WIDTH_SEGMENTS = 12;
-const PLANT_HEIGHT_OFFSET = 0.16;
-const CONTROL_POINT_HEIGHT_OFFSET = 0.12;
-const PANORAMA_SIZE = 100;
-const TERRAIN_HEIGHT_SCALE = 10;
-const FLOWER_COUNT = 500;
-const GRASS_PATCH_COUNT = 3000;
-const HALE_COUNT = 10;
-const WAGON_HEIGHT_OFFSET = 2.1;
-const WAGON_SLOPE_HALF_LENGTH = 2.6;
-const WAGON_SLOPE_HALF_WIDTH = 1.5;
-const WAGON_MAX_TILT = 0.38;
-const WAGON_CAMERA_FOCUS_HEIGHT = 2.4;
-const HALE_HEIGHT_OFFSET = 0.15;
-const FENCE_WIDTH = 14;
-const FENCE_SPACING = 2;
-const FENCE_GATE_WIDTH = 8.5;
-const FENCE_BARN_GAP = 2.0;
-const FENCE_ROAD_CLEARANCE = 0.0;
-const FENCE_FORWARD_OFFSET = -1.0;
-const FENCE_HEIGHT_OFFSET = 0.08;
-const FENCE_WAGON_COLLISION_RADIUS = 0.45;
-const FENCE_WALL_COLLISION_THICKNESS = 0.45;
-const BARN_FENCE_SAFE_ZONE_MARGIN = 1.25;
-const DROP_ZONE_HEIGHT_OFFSET = 0.16;
-const BARN_X = -36;
-const BARN_Z = 8;
-const SAFE_ZONE_ROTATION_Y = -10 * DEG_TO_RAD;
-const BARN_ROTATION_Y = Math.PI / 2 + SAFE_ZONE_ROTATION_Y;
-const BARN_SCALE = 1.8;
-const BARN_MODEL_WIDTH = 9.2;
-const BARN_MODEL_DEPTH = 6.6;
-const BARN_FOOTPRINT_WIDTH = BARN_MODEL_WIDTH * BARN_SCALE;
-const BARN_FOOTPRINT_DEPTH = BARN_MODEL_DEPTH * BARN_SCALE;
-const BARN_FOUNDATION_MARGIN = 0.0;
-const BARN_FOUNDATION_CLEARANCE = 0.08;
-const BARN_FOUNDATION_MIN_THICKNESS = 0.45;
-const BARN_DOOR_WIDTH = 3.6 * BARN_SCALE;
-const BARN_DOOR_COLLISION_CLEARANCE = 3.2;
-const BARN_WAGON_COLLISION_RADIUS = 0.45;
-const BARN_WALL_COLLISION_THICKNESS = 0.24;
-const BARN_COLLISION_WALL_INSET = 0;
-const BARN_OBSTACLE_BACKOFF_DISTANCE = 0.25;
-const WAGON_OBSTACLE_BACKOFF_DISTANCE = 1.35;
-const WAGON_BARN_RESET_LOCAL_Z = -1.0;
-const DROP_ZONE_LOCAL_X = FENCE_FORWARD_OFFSET;
-const DROP_ZONE_LOCAL_Z = -BARN_FOOTPRINT_WIDTH / 2 - FENCE_BARN_GAP - FENCE_ROAD_CLEARANCE - FENCE_WIDTH / 2;
-const DROP_ZONE_X = BARN_X + DROP_ZONE_LOCAL_X * Math.cos(SAFE_ZONE_ROTATION_Y) + DROP_ZONE_LOCAL_Z * Math.sin(SAFE_ZONE_ROTATION_Y);
-const DROP_ZONE_Z = BARN_Z - DROP_ZONE_LOCAL_X * Math.sin(SAFE_ZONE_ROTATION_Y) + DROP_ZONE_LOCAL_Z * Math.cos(SAFE_ZONE_ROTATION_Y);
-const DROP_ZONE_RADIUS = Math.max(BARN_FOOTPRINT_WIDTH, FENCE_WIDTH) / 2;
-const WAGON_START_X = DROP_ZONE_X;
-const WAGON_START_Z = DROP_ZONE_Z;
-const WAGON_START_ORIENTATION = Math.PI / 2 + SAFE_ZONE_ROTATION_Y;
-const WAGON_BARN_COLLISION_POINTS = [
-    { x: -2.2, z: -3.2 },
-    { x:  2.2, z: -3.2 },
-    { x: -2.2, z:  0.5 },
-    { x:  2.2, z:  0.5 },
-    { x: -2.2, z:  3.4 },
-    { x:  2.2, z:  3.4 },
-    { x: -1.5, z:  6.4 },
-    { x:  1.5, z:  6.4 },
-    { x: -1.5, z:  8.5 },
-    { x:  1.5, z:  8.5 }, 
-    { x: -1.5, z: 10.5 },
-    { x:  1.5, z: 10.5 }
-];
+import { SceneAudioMixin } from './MySceneAudio.js';
+import {
+    BARN_COLLISION_WALL_INSET,
+    BARN_DOOR_COLLISION_CLEARANCE,
+    BARN_DOOR_WIDTH,
+    BARN_FENCE_SAFE_ZONE_MARGIN,
+    BARN_FOOTPRINT_DEPTH,
+    BARN_FOOTPRINT_WIDTH,
+    BARN_FOUNDATION_CLEARANCE,
+    BARN_FOUNDATION_MARGIN,
+    BARN_FOUNDATION_MIN_THICKNESS,
+    BARN_OBSTACLE_BACKOFF_DISTANCE,
+    BARN_ROTATION_Y,
+    BARN_SCALE,
+    BARN_WAGON_COLLISION_RADIUS,
+    BARN_WALL_COLLISION_THICKNESS,
+    BARN_X,
+    BARN_Z,
+    BRANCH_AX_CONTROL_POINTS,
+    BRANCH_CONTROL_POINTS,
+    BRANCH_XY_CONTROL_POINTS,
+    BRANCH_Z_CONTROL_POINTS,
+    CAMERA_TERRAIN_CLEARANCE,
+    CLOUD_TEXTURE_PATH,
+    CONTROL_POINT_HEIGHT_OFFSET,
+    DEG_TO_RAD,
+    DROP_ZONE_HEIGHT_OFFSET,
+    DROP_ZONE_LOCAL_X,
+    DROP_ZONE_LOCAL_Z,
+    DROP_ZONE_RADIUS,
+    DROP_ZONE_X,
+    DROP_ZONE_Z,
+    FENCE_BARN_GAP,
+    FENCE_FORWARD_OFFSET,
+    FENCE_GATE_WIDTH,
+    FENCE_HEIGHT_OFFSET,
+    FENCE_ROAD_CLEARANCE,
+    FENCE_SPACING,
+    FENCE_WAGON_COLLISION_RADIUS,
+    FENCE_WALL_COLLISION_THICKNESS,
+    FENCE_WIDTH,
+    FLOWER_COUNT,
+    GRASS_PATCH_COUNT,
+    HALE_COUNT,
+    HALE_HEIGHT_OFFSET,
+    PANORAMA_SIZE,
+    PASSIVE_DRAIN_INTERVAL,
+    PATH_HEIGHT_OFFSET,
+    PATH_STEPS_PER_SEGMENT,
+    PATH_WIDTH_SEGMENTS,
+    PLANT_HEIGHT_OFFSET,
+    ROCK_COLLISION_PADDING,
+    ROCK_COUNT,
+    ROCK_MAX_SCALE,
+    ROCK_MIN_SCALE,
+    ROCK_TEXTURE_SETS,
+    ROCK_VARIANT_COUNT,
+    ROCK_VISIBILITY_LIFT,
+    SAFE_ZONE_HEAL_AMOUNT,
+    SAFE_ZONE_HEAL_INTERVAL,
+    SAFE_ZONE_ROTATION_Y,
+    SKY_TEXTURE_PATH,
+    TERRAIN_DIVISIONS,
+    TERRAIN_HEIGHT_SCALE,
+    TOP_TERRAIN_HEIGHT_MAP_PATH,
+    TOP_TERRAIN_TEXTURE_PATH,
+    WAGON_BARN_COLLISION_POINTS,
+    WAGON_BARN_RESET_LOCAL_Z,
+    WAGON_CAMERA_FOCUS_HEIGHT,
+    WAGON_HEIGHT_OFFSET,
+    WAGON_MAX_TILT,
+    WAGON_OBSTACLE_BACKOFF_DISTANCE,
+    WAGON_SLOPE_HALF_LENGTH,
+    WAGON_SLOPE_HALF_WIDTH,
+    WAGON_START_ORIENTATION,
+    WAGON_START_X,
+    WAGON_START_Z
+} from './MySceneConfig.js';
 function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
 }
@@ -386,79 +321,6 @@ export class MyScene extends CGFscene {
             rock: new CGFtexture(this, 'textures/rock.png'),
             rocks: ROCK_TEXTURE_SETS.map((textureSet) => new CGFtexture(this, textureSet.diffuse))
         };
-    }
-
-    initAudio() {
-        this.sounds = {};
-
-        for (const [name, path] of Object.entries(AUDIO_PATHS)) {
-            const audio = new Audio(path);
-            audio.preload = 'auto';
-            audio.volume = AUDIO_VOLUMES[name] ?? 0.35;
-            audio.loop = name === 'ambiance';
-            this.sounds[name] = audio;
-        }
-    }
-
-    unlockAudio() {
-        if (this.audioUnlocked || !this.sounds) return;
-
-        this.audioUnlocked = true;
-        for (const audio of Object.values(this.sounds)) {
-            audio.load();
-            audio.muted = true;
-            audio.play()
-                .then(() => {
-                    audio.pause();
-                    audio.currentTime = 0;
-                    audio.muted = false;
-                })
-                .catch(() => {
-                    audio.muted = false;
-            });
-        }
-
-        this.updateAmbianceMusic();
-    }
-
-    playSound(name, cooldownMs = 0) {
-        if (!this.audioUnlocked || !this.sounds?.[name]) return;
-
-        const now = performance.now();
-        if (cooldownMs > 0 && now - (this.lastSoundTimes[name] || 0) < cooldownMs) return;
-
-        this.lastSoundTimes[name] = now;
-        const audio = this.sounds[name];
-        audio.pause();
-        audio.currentTime = 0;
-        audio.play().catch(() => {});
-    }
-
-    stopSound(name) {
-        const audio = this.sounds?.[name];
-        if (!audio) return;
-
-        audio.pause();
-        audio.currentTime = 0;
-    }
-
-    updateAmbianceMusic() {
-        const audio = this.sounds?.ambiance;
-        if (!audio) return;
-
-        audio.volume = AMBIANCE_MUSIC_VOLUME;
-
-        if (
-            this.ambianceMusicEnabled &&
-            this.audioUnlocked &&
-            this.gameStarted &&
-            !this.gameOver &&
-            !this.gameWon
-        ) {
-            audio.play().catch(() => {});
-        } else {
-            audio.pause();
-        }
     }
 
     initMaterials() {
@@ -2617,3 +2479,5 @@ export class MyScene extends CGFscene {
         this.updateHUDVisibility();
     }
 }
+
+Object.assign(MyScene.prototype, SceneAudioMixin);

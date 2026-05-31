@@ -54,4 +54,8 @@ To have the best project possible we had to implement some important features:
 ![Screenshot 1](screenshots/wagon.png)
 
 #### SHADER ANIMATIONS  
-![Screenshot 1](screenshots/shaders.gif)
+![Screenshot 1](screenshots/shaders.gif)  
+
+## AI USE  
+During the realization of our project we use AI tools in order to helps understand our mistakes and guide us. Nonetheless we alway verified the information it gave us with precaution and responsability.    
+We used the following AI : chatGPT, claudeIA

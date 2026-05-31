@@ -859,19 +859,16 @@ export class MyScene extends CGFscene {
 
         const boundary = this.panoramaSize;
 
-        // Use horse front position for detection
         const horseFront = this.wagon.getHorseFrontWorld();
         const distFromCenter = Math.sqrt(horseFront.x * horseFront.x + horseFront.z * horseFront.z);
 
         if (distFromCenter > boundary) {
-            // Push wagon back based on wagon center direction
             const x = this.wagon.position.x;
             const z = this.wagon.position.z;
             const centerDist = Math.sqrt(x * x + z * z);
             const nx = x / centerDist;
             const nz = z / centerDist;
 
-            // Move wagon center so horse front sits exactly at boundary
             const overshoot = distFromCenter - boundary;
             this.wagon.position.x -= nx * overshoot;
             this.wagon.position.z -= nz * overshoot;

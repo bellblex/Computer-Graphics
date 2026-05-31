@@ -31,9 +31,9 @@ export class MyHale extends CGFobject {
         this.hayEndMaterial.setTextureWrap('REPEAT', 'REPEAT');
 
         this.arrowMaterial = new CGFappearance(this.scene);
-        this.arrowMaterial.setAmbient(1.0, 0.0, 0.0, 1.0);
-        this.arrowMaterial.setDiffuse(1.0, 0.0, 0.0, 1.0);
-        this.arrowMaterial.setSpecular(0.2, 0.2, 0.2, 1.0);
+        this.arrowMaterial.setAmbient(1.0, 0.25, 0.65, 1.0);
+        this.arrowMaterial.setDiffuse(1.0, 0.35, 0.75, 1.0);
+        this.arrowMaterial.setSpecular(0.45, 0.18, 0.32, 1.0);
         this.arrowMaterial.setShininess(10.0);
 
         this.targetMaterial = new CGFappearance(this.scene);

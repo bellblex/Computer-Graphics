@@ -78,7 +78,7 @@ const PANORAMA_SIZE = 100;
 const TERRAIN_HEIGHT_SCALE = 10;
 const FLOWER_COUNT = 500;
 const GRASS_PATCH_COUNT = 3000;
-const HALE_COUNT = 30;
+const HALE_COUNT = 20;
 const WAGON_HEIGHT_OFFSET = 2.1;
 const WAGON_SLOPE_HALF_LENGTH = 2.6;
 const WAGON_SLOPE_HALF_WIDTH = 1.5;
@@ -194,6 +194,7 @@ export class MyScene extends CGFscene {
         this.cloudSeparation = 1;
         this.cloudIntensityVariation = 1.5;
         this.rockSeed = Math.floor(Math.random() * 1000000) + 1;
+        this.haleSeed = Math.floor(Math.random() * 1000000) + 1;
         this.healthPoints = 100;
         this.lastRockDamage = 0;
         this.lastHaleRestore = 0;
@@ -780,6 +781,7 @@ export class MyScene extends CGFscene {
     }
 
     generateHales() {
+        this.haleSeed = Math.floor(Math.random() * 1000000) + 1;
         this.hale = this.haleField ? this.haleField.regenerate() : [];
     }
 
@@ -1841,6 +1843,11 @@ export class MyScene extends CGFscene {
             pointer-events: none;
             text-shadow: 1px 1px 3px rgba(0,0,0,0.9);
             user-select: none;
+            background: rgba(0,0,0,0.52);
+            border: 1px solid rgba(255,255,255,0.22);
+            border-radius: 8px;
+            padding: 12px 14px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.28);
         `;
         hud.innerHTML = `
             <div style="margin-bottom:6px; font-size:0.85rem; font-weight:bold; letter-spacing:1px;">
@@ -1908,9 +1915,9 @@ export class MyScene extends CGFscene {
                 transform: translate(-50%, -100%);
                 padding: 0.35rem 0.65rem;
                 border-radius: 999px;
-                background: rgba(16, 24, 16, 0.78);
-                border: 1px solid rgba(255, 255, 255, 0.35);
-                color: white;
+                background: rgba(64, 16, 42, 0.82);
+                border: 1px solid rgba(255, 89, 191, 0.75);
+                color: rgb(255, 89, 191);
                 font-family: sans-serif;
                 font-size: 0.78rem;
                 font-weight: bold;

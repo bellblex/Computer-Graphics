@@ -30,41 +30,6 @@ class GeomBuffer extends CGFobject {
     }
 }
 
-export class MyGrassPatch extends CGFobject {
-    constructor(scene, { bladeCount = 25, spread = 5.0, height = 1.0, isDead = false, seed = 0 }) {
-        super(scene);
-        this.isDead = isDead; this.bladeCount = bladeCount;
-        this.spread = spread; this.height = height; this.seed = seed;
-        this.initBuffers();
-    }
-
-    initBuffers() {
-        this.vertices = []; this.normals = []; this.texCoords = []; this.indices = [];
-        for (let i = 0; i < this.bladeCount; i++) {
-            const bx  = (hash(i, this.seed    ) - 0.5) * this.spread;
-            const bz  = (hash(i, this.seed + 1) - 0.5) * this.spread;
-            const rot =  hash(i, this.seed + 2) * Math.PI;
-            const h   = this.height * (0.58 + 0.42 * hash(i, this.seed + 3));
-            const w   = 0.18 + 0.22 * hash(i, this.seed + 4);
-            for (let q = 0; q < 2; q++) {
-                const angle = rot + q * (Math.PI / 2);
-                const ca = Math.cos(angle), sa = Math.sin(angle);
-                const dx = ca * w * 0.5, dz = sa * w * 0.5;
-                const nx = -sa, nz = ca, mid = h * 0.5;
-                const base = this.vertices.length / 3;
-                this.vertices.push(bx-dx,0,bz-dz); this.normals.push(nx,0,nz); this.texCoords.push(0,1);
-                this.vertices.push(bx+dx,0,bz+dz); this.normals.push(nx,0,nz); this.texCoords.push(1,1);
-                this.vertices.push(bx+dx,mid,bz+dz); this.normals.push(nx,0,nz); this.texCoords.push(1,0.5);
-                this.vertices.push(bx-dx,mid,bz-dz); this.normals.push(nx,0,nz); this.texCoords.push(0,0.5);
-                this.vertices.push(bx,h,bz); this.normals.push(nx,0,nz); this.texCoords.push(0.5,0);
-                this.indices.push(base,base+1,base+2, base,base+2,base+3, base+3,base+2,base+4);
-            }
-        }
-        this.primitiveType = this.scene.gl.TRIANGLES;
-        this.initGLBuffers();
-    }
-}
-
 const MAX_VERTS = 60000;
 
 export class MyGrassField {

@@ -52,3 +52,6 @@ To have the best project possible we had to implement some important features:
 
 #### THE WAGON 
 ![Screenshot 1](screenshots/wagon.png)
+
+#### SHADER ANIMATIONS  
+![Screenshot 1](screenshots/shaders.gif)

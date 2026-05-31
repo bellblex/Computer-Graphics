@@ -1673,12 +1673,15 @@ export class MyScene extends CGFscene {
             this.panoramaSize
         );
 
-        terrain.onHeightDataChanged = () => this.updateTerrainBoundObjects();
+        terrain.onHeightDataChanged = () => {
+            this.updateTerrainBoundObjects();
+            if (this.floraField) this.floraField.invalidateHeightCache();
+        };
         return terrain;
     }
 
     update(t) {
-        const deltaTime = t - this.lastTime;
+        const rawDeltaTime = t - this.lastTime;
         this.lastTime = t;
 
         if (!this.gameStarted) {
@@ -1693,7 +1696,8 @@ export class MyScene extends CGFscene {
 
         if (this.gameOver || this.gameWon) return;
 
-        if (deltaTime > 200 || !this.wagon) return;
+        if (!this.wagon) return;
+        const deltaTime = Math.min(rawDeltaTime, 100);
 
         const onPath = this.isOnPath(this.wagon.position.x, this.wagon.position.z);
         const speedMult = onPath ? 1.6 : 1.0;
@@ -1748,6 +1752,7 @@ export class MyScene extends CGFscene {
         }
 
         this.checkWinCondition();
+        this.updateSunLight();
         this.updateHUD();
     }
 
@@ -1759,7 +1764,6 @@ export class MyScene extends CGFscene {
         this.loadIdentity();
         this.keepCameraOutsideTerrain();
         this.applyViewMatrix();
-        this.updateSunLight();
 
         if (this.displayAxis) this.axis.display();
 
@@ -1907,15 +1911,6 @@ export class MyScene extends CGFscene {
 
         this.gl.disable(this.gl.POLYGON_OFFSET_FILL);
 
-        this.materials.controlPoint.apply();
-        for (const pt of PATH_CONTROL_POINTS) {
-            const y = this.getTerrainHeightAt(pt.x, pt.z) + CONTROL_POINT_HEIGHT_OFFSET;
-
-            this.pushMatrix();
-            this.translate(pt.x, y, pt.z);
-            this.controlPointMarker.display();
-            this.popMatrix();
-        }
 
         this.gl.enable(this.gl.CULL_FACE);
     }
@@ -2246,16 +2241,25 @@ export class MyScene extends CGFscene {
 
     updateHUD() {
         if (!this._hud) return;
-        const hp  = Math.max(0, Math.round(this.healthPoints));
-        const pct = hp;
-        const color = hp > 50 ? '#4caf50' : hp > 25 ? '#ff9800' : '#f44336';
-        this._hud.bar.style.width     = pct + '%';
-        this._hud.bar.style.background = color;
-        this._hud.text.textContent    = hp + ' / 100';
+
+        const hp      = Math.max(0, Math.round(this.healthPoints));
         const carried = this.wagon ? this.wagon.carriedHale.length : 0;
-        this._hud.hales.textContent     = '🌾 ' + carried + ' / 2';
-        this._hud.delivered.textContent = '📦 Entregues: ' + this.deliveredHales;
-        this._hud.time.textContent      = '⏱ ' + Math.floor(this.scoreTime) + 's';
+        const timeSec = Math.floor(this.scoreTime);
+
+        if (hp !== this._hudCache?.hp) {
+            const color = hp > 50 ? '#4caf50' : hp > 25 ? '#ff9800' : '#f44336';
+            this._hud.bar.style.width      = hp + '%';
+            this._hud.bar.style.background = color;
+            this._hud.text.textContent     = hp + ' / 100';
+        }
+        if (carried !== this._hudCache?.carried)
+            this._hud.hales.textContent = '🌾 ' + carried + ' / 2';
+        if (this.deliveredHales !== this._hudCache?.delivered)
+            this._hud.delivered.textContent = '📦 Entregues: ' + this.deliveredHales;
+        if (timeSec !== this._hudCache?.timeSec)
+            this._hud.time.textContent = '⏱ ' + timeSec + 's';
+
+        this._hudCache = { hp, carried, delivered: this.deliveredHales, timeSec };
     }
 
     initWorldLabels() {

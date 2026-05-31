@@ -1,12 +1,10 @@
 import { CGFobject } from '../lib/CGF.js';
 
-// ── hash determinístico (0,1) ─────────────────────────────────────────────────
 function hash(a, b) {
     const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
     return s - Math.floor(s);
 }
 
-// ── buffer WebGL que acumula vértices e faz upload quando finalizado ──────────
 class GeomBuffer extends CGFobject {
     constructor(scene) {
         super(scene);
@@ -32,7 +30,6 @@ class GeomBuffer extends CGFobject {
     }
 }
 
-// ── MyGrassPatch — mantido para compatibilidade ───────────────────────────────
 export class MyGrassPatch extends CGFobject {
     constructor(scene, { bladeCount = 25, spread = 5.0, height = 1.0, isDead = false, seed = 0 }) {
         super(scene);
@@ -68,16 +65,8 @@ export class MyGrassPatch extends CGFobject {
     }
 }
 
-// ── MyGrassField — bake de toda a relva em chunks de <60k vértices ────────────
 const MAX_VERTS = 60000;
 
-/**
- * Substitui N MyGrassPatch individuais por um conjunto mínimo de buffers WebGL
- * divididos em chunks de MAX_VERTS vértices (limite do UNSIGNED_SHORT do WebGL 1).
- *
- * @param {CGFscene} scene
- * @param {Array}    patchDefs  [{x, z, worldY, bladeCount, spread, height, isDead, seed}]
- */
 export class MyGrassField {
     constructor(scene, patchDefs) {
         this.scene = scene;

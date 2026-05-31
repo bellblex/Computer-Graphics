@@ -10,15 +10,13 @@ export class MyFloraField {
     constructor(scene, config) {
         this.scene  = scene;
         this.config = config;
-        this.flowers      = [];   // metadados — sem objetos WebGL
-        this.grassPatches = [];   // metadados — sem objetos WebGL
+        this.flowers      = [];   
+        this.grassPatches = [];  
         this._flowerField = null;
         this._grassField  = null;
         this._flowersDirty = true;
         this._grassDirty   = true;
     }
-
-    // ── init (apenas metadados, sem alocar buffers WebGL) ─────────────────────
 
     initFlowers() {
         this.flowers = [];
@@ -72,7 +70,6 @@ export class MyFloraField {
         this._grassDirty = true;
     }
 
-    // ── invalidar cache de alturas (chamado quando o terreno muda) ───────────
 
     invalidateHeightCache() {
         for (const item of this.flowers)      item.y = null;
@@ -81,7 +78,6 @@ export class MyFloraField {
         this._grassDirty   = true;
     }
 
-    // ── construção lazy dos campos ────────────────────────────────────────────
 
     _buildFlowerField() {
         const offset = this.config.plantHeightOffset;
@@ -105,7 +101,6 @@ export class MyFloraField {
         this._grassDirty  = false;
     }
 
-    // ── display ───────────────────────────────────────────────────────────────
 
     displayFlowers() {
         if (this._flowersDirty) this._buildFlowerField();

@@ -1,10 +1,8 @@
 import { CGFobject, CGFappearance } from '../lib/CGF.js';
 
-// ── helpers de rotação ────────────────────────────────────────────────────────
 function rY(x, y, z, a) { const c = Math.cos(a), s = Math.sin(a); return [x*c-z*s, y, x*s+z*c]; }
 function rX(x, y, z, a) { const c = Math.cos(a), s = Math.sin(a); return [x, y*c-z*s, y*s+z*c]; }
 
-// ── buffer WebGL acumulador ───────────────────────────────────────────────────
 class GeomBuffer extends CGFobject {
     constructor(scene) { super(scene); this._v=[]; this._n=[]; this._uv=[]; this._i=[]; }
     get count() { return this._v.length / 3; }
@@ -22,12 +20,6 @@ class GeomBuffer extends CGFobject {
     }
 }
 
-// ── MyFlowerField — bake de todas as flores em 5 buffers (stem+2 petal+2 center) ──
-/**
- * @param {CGFscene} scene
- * @param {Array}    flowerDefs  [{x,z,worldY,rotY,stemHeight,scale,petalCount,paletteIndex}]
- * @param {Array}    palette     [{petal:[r,g,b], center:[r,g,b]}, ...]
- */
 export class MyFlowerField {
     constructor(scene, flowerDefs, palette) {
         this.scene = scene;

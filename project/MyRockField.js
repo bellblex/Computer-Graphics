@@ -56,6 +56,7 @@ export class MyRockField {
             this.rocks.push({
                 x,
                 z,
+                y: this.scene.getTerrainHeightAt(x, z),
                 rotation: random() * Math.PI * 2,
                 tiltX: (random() - 0.5) * 0.08,
                 tiltZ: (random() - 0.5) * 0.08,
@@ -67,6 +68,12 @@ export class MyRockField {
         }
 
         return this.rocks;
+    }
+
+    updateTerrainHeights() {
+        for (const rock of this.rocks) {
+            rock.y = this.scene.getTerrainHeightAt(rock.x, rock.z);
+        }
     }
 
     checkCollisions(wagon, getCollisionPoints, onCollision) {
@@ -126,10 +133,13 @@ export class MyRockField {
             for (const rock of this.rocks) {
                 const variant = this.variants[rock.variantIndex];
                 const material = materials[variant.materialIndex] || materials[0];
-                const y = this.scene.terrain.getHeightAtWorld(rock.x, rock.z);
 
                 this.scene.pushMatrix();
-                this.scene.translate(rock.x, y + Math.max(this.config.visibilityLift, rock.scaleY * 0.24), rock.z);
+                this.scene.translate(
+                    rock.x,
+                    rock.y + Math.max(this.config.visibilityLift, rock.scaleY * 0.24),
+                    rock.z
+                );
                 this.scene.rotate(rock.rotation, 0, 1, 0);
                 this.scene.rotate(rock.tiltX, 1, 0, 0);
                 this.scene.rotate(rock.tiltZ, 0, 0, 1);

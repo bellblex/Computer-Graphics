@@ -37,6 +37,7 @@ const AUDIO_PATHS = {
 };
 const GAMEPLAY_SOUND_VOLUME = 0.25;
 const AMBIANCE_MUSIC_VOLUME = 0.08;
+const SOUND_EFFECT_POOL_SIZE = 3;
 const AUDIO_VOLUMES = {
     pickHay: GAMEPLAY_SOUND_VOLUME,
     rockCollision: GAMEPLAY_SOUND_VOLUME,
@@ -230,6 +231,7 @@ export class MyScene extends CGFscene {
         this.audioUnlocked = false;
         this.lastSoundTimes = {};
         this.ambianceMusicEnabled = true;
+        this.barnFoundationStats = null;
 
         this.cameraView = 'Chase';
         this.cameraYaw = 0;
@@ -390,13 +392,27 @@ export class MyScene extends CGFscene {
 
     initAudio() {
         this.sounds = {};
+        this.soundPools = {};
+        this.soundPoolIndexes = {};
 
         for (const [name, path] of Object.entries(AUDIO_PATHS)) {
-            const audio = new Audio(path);
-            audio.preload = 'auto';
-            audio.volume = AUDIO_VOLUMES[name] ?? 0.35;
-            audio.loop = name === 'ambiance';
-            this.sounds[name] = audio;
+            const createAudio = () => {
+                const audio = new Audio(path);
+                audio.preload = 'auto';
+                audio.volume = AUDIO_VOLUMES[name] ?? 0.35;
+                audio.loop = name === 'ambiance';
+                return audio;
+            };
+
+            if (name === 'ambiance') {
+                this.sounds[name] = createAudio();
+                continue;
+            }
+
+            const pool = Array.from({ length: SOUND_EFFECT_POOL_SIZE }, createAudio);
+            this.soundPools[name] = pool;
+            this.soundPoolIndexes[name] = 0;
+            this.sounds[name] = pool[0];
         }
     }
 
@@ -404,6 +420,12 @@ export class MyScene extends CGFscene {
         if (this.audioUnlocked || !this.sounds) return;
 
         this.audioUnlocked = true;
+        for (const pool of Object.values(this.soundPools || {})) {
+            for (const audio of pool) {
+                audio.load();
+            }
+        }
+
         for (const audio of Object.values(this.sounds)) {
             audio.load();
             audio.muted = true;
@@ -428,16 +450,34 @@ export class MyScene extends CGFscene {
         if (cooldownMs > 0 && now - (this.lastSoundTimes[name] || 0) < cooldownMs) return;
 
         this.lastSoundTimes[name] = now;
-        const audio = this.sounds[name];
+        const pool = this.soundPools?.[name];
+        let audio = this.sounds[name];
+
+        if (pool) {
+            const index = this.soundPoolIndexes[name] % pool.length;
+            audio = pool[index];
+            this.soundPoolIndexes[name] = (index + 1) % pool.length;
+        }
+
         audio.pause();
         audio.currentTime = 0;
         audio.play().catch(() => {});
     }
 
     stopSound(name) {
+        const pool = this.soundPools?.[name];
+
+        if (pool) {
+            for (const audio of pool) {
+                audio.pause();
+                audio.currentTime = 0;
+            }
+
+            return;
+        }
+
         const audio = this.sounds?.[name];
         if (!audio) return;
-
         audio.pause();
         audio.currentTime = 0;
     }
@@ -455,7 +495,9 @@ export class MyScene extends CGFscene {
             !this.gameOver &&
             !this.gameWon
         ) {
-            audio.play().catch(() => {});
+            if (audio.paused) {
+                audio.play().catch(() => {});
+            }
         } else {
             audio.pause();
         }
@@ -693,13 +735,19 @@ export class MyScene extends CGFscene {
     }
 
     getBarnFoundationStats() {
-        return this.getTerrainFootprintStats(
+        if (this.barnFoundationStats) {
+            return this.barnFoundationStats;
+        }
+
+        this.barnFoundationStats = this.getTerrainFootprintStats(
             BARN_X,
             BARN_Z,
             BARN_FOOTPRINT_WIDTH,
             BARN_FOOTPRINT_DEPTH,
             6
         );
+
+        return this.barnFoundationStats;
     }
 
     getBarnFoundationTopY() {
@@ -910,6 +958,14 @@ export class MyScene extends CGFscene {
     }
 
     updateTerrainBoundObjects() {
+        this.barnFoundationStats = this.getTerrainFootprintStats(
+            BARN_X,
+            BARN_Z,
+            BARN_FOOTPRINT_WIDTH,
+            BARN_FOOTPRINT_DEPTH,
+            6
+        );
+
         for (const path of this.getPaths()) {
             if (path && typeof path.setHeightProvider === 'function') {
                 path.setHeightProvider((x, z) => this.getTerrainHeightAt(x, z), PATH_HEIGHT_OFFSET);
@@ -923,6 +979,22 @@ export class MyScene extends CGFscene {
                 DROP_ZONE_Z,
                 DROP_ZONE_HEIGHT_OFFSET
             );
+        }
+
+        if (this.rockField && typeof this.rockField.updateTerrainHeights === 'function') {
+            this.rockField.updateTerrainHeights();
+        }
+
+        if (this.floraField && typeof this.floraField.updateTerrainHeights === 'function') {
+            this.floraField.updateTerrainHeights();
+        }
+
+        if (this.haleField && typeof this.haleField.updateTerrainHeights === 'function') {
+            this.haleField.updateTerrainHeights();
+        }
+
+        if (this.wagon) {
+            this.updateWagonTerrainPose();
         }
     }
 
@@ -2533,9 +2605,6 @@ export class MyScene extends CGFscene {
     }
 
     displayGameOverScreen() {
-        const canvas = this.gl.canvas;
-        const ctx = canvas.getContext('2d');  
-
         if (!this._gameOverDiv) {
             const div = document.createElement('div');
             div.id = 'game-over-overlay';

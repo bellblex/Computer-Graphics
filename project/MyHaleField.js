@@ -22,11 +22,27 @@ export class MyHaleField {
             if (this.scene.isOnBarnFoundation(x, z)) continue;
             if (Math.hypot(x - this.config.dropZoneX, z - this.config.dropZoneZ) < this.config.dropZoneRadius + 2.0) continue;
 
-            this.items.push({ obj: new MyHale(this.scene), x, z, isPickedUp: false });
+            this.items.push({
+                obj: new MyHale(this.scene),
+                x,
+                z,
+                y: this.getDisplayY(x, z),
+                isPickedUp: false
+            });
             i++;
         }
 
         return this.items;
+    }
+
+    getDisplayY(x, z) {
+        return this.scene.getTerrainHeightAt(x, z) + this.config.heightOffset;
+    }
+
+    updateTerrainHeights() {
+        for (const haleItem of this.items) {
+            haleItem.y = this.getDisplayY(haleItem.x, haleItem.z);
+        }
     }
 
     getTarget(wagon, interactionRadius = 4.0) {
@@ -63,13 +79,14 @@ export class MyHaleField {
 
         const canPickUp = wagon.carriedHale.length < wagon.maxHales;
         const targetHale = canPickUp ? this.getTarget(wagon, 4.0) : null;
-        const front = wagon.getHorseFrontWorld ? wagon.getHorseFrontWorld() : wagon.position;
 
         for (const haleData of this.items) {
             if (haleData.isPickedUp) continue;
 
             const isVisible = true;
-            const y = this.scene.getTerrainHeightAt(haleData.x, haleData.z) + this.config.heightOffset;
+            if (haleData.y == null) {
+                haleData.y = this.getDisplayY(haleData.x, haleData.z);
+            }
 
             const dx = wagon.position.x - haleData.x;
             const dz = wagon.position.z - haleData.z;
@@ -85,11 +102,10 @@ export class MyHaleField {
             );
 
             const isTarget = haleData === targetHale && !inDropZone;
-            const effectiveDistance =inDropZone ? 0 : distanceToWagon;
-
+            const effectiveDistance = inDropZone ? 0 : distanceToWagon;
 
             this.scene.pushMatrix();
-            this.scene.translate(haleData.x, y, haleData.z);
+            this.scene.translate(haleData.x, haleData.y, haleData.z);
             haleData.obj.display(false, isTarget, isVisible, effectiveDistance, inDropZone);
             this.scene.popMatrix();
         }

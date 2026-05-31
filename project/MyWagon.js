@@ -283,6 +283,7 @@ export class MyWagon extends CGFobject {
             const haleItem = this.carriedHale.pop();
             haleItem.x = this.position.x;
             haleItem.z = this.position.z;
+            haleItem.y = null;
             haleItem.isPickedUp = false;
         }
 

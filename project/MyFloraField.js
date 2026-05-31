@@ -47,6 +47,7 @@ export class MyFloraField {
                 }),
                 x,
                 z,
+                y: this.scene.getTerrainHeightAt(x, z) + this.config.plantHeightOffset,
                 rotY: t0 * Math.PI * 2
             });
         }
@@ -80,8 +81,19 @@ export class MyFloraField {
                 }),
                 x,
                 z,
+                y: this.scene.getTerrainHeightAt(x, z) + this.config.plantHeightOffset,
                 isDead
             });
+        }
+    }
+
+    updateTerrainHeights() {
+        for (const item of this.flowers) {
+            item.y = this.scene.getTerrainHeightAt(item.x, item.z) + this.config.plantHeightOffset;
+        }
+
+        for (const item of this.grassPatches) {
+            item.y = this.scene.getTerrainHeightAt(item.x, item.z) + this.config.plantHeightOffset;
         }
     }
 
@@ -89,10 +101,8 @@ export class MyFloraField {
         this.scene.setActiveShader(this.scene.defaultShader);
 
         for (const item of this.flowers) {
-            const y = this.scene.getTerrainHeightAt(item.x, item.z) + this.config.plantHeightOffset;
-
             this.scene.pushMatrix();
-            this.scene.translate(item.x, y, item.z);
+            this.scene.translate(item.x, item.y, item.z);
             this.scene.rotate(item.rotY, 0, 1, 0);
             item.flower.display();
             this.scene.popMatrix();
@@ -107,10 +117,9 @@ export class MyFloraField {
 
         for (const item of this.grassPatches) {
             grassShader.setUniformsValues({ uIsDead: item.isDead ? 1.0 : 0.0 });
-            const y = this.scene.getTerrainHeightAt(item.x, item.z) + this.config.plantHeightOffset;
 
             this.scene.pushMatrix();
-            this.scene.translate(item.x, y, item.z);
+            this.scene.translate(item.x, item.y, item.z);
             item.patch.display();
             this.scene.popMatrix();
         }

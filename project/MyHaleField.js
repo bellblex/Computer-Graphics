@@ -61,14 +61,14 @@ export class MyHaleField {
     display(wagon) {
         if (!wagon) return;
 
-        const targetHale = this.getTarget(wagon, this.config.visibilityRadius);
+        const canPickUp = wagon.carriedHale.length < wagon.maxHales;
+        const targetHale = canPickUp ? this.getTarget(wagon, 4.0) : null;
         const front = wagon.getHorseFrontWorld ? wagon.getHorseFrontWorld() : wagon.position;
 
         for (const haleData of this.items) {
             if (haleData.isPickedUp) continue;
 
             const isVisible = true;
-            const isTarget = haleData === targetHale;
             const y = this.scene.getTerrainHeightAt(haleData.x, haleData.z) + this.config.heightOffset;
 
             const dx = wagon.position.x - haleData.x;
@@ -84,6 +84,7 @@ export class MyHaleField {
                 local.z <= bounds.maxZ
             );
 
+            const isTarget = haleData === targetHale && !inDropZone;
             const effectiveDistance =inDropZone ? 0 : distanceToWagon;
 
 

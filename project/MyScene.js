@@ -28,6 +28,19 @@ const ROCK_TEXTURE_SETS = [
         height: 'textures/rock_elem2/rocks_ground_06_disp_4k.png'
     }
 ];
+const AUDIO_PATHS = {
+    pickHay: 'audio/pick-hay.mp3',
+    rockCollision: 'audio/rock-collision.mp3',
+    healed: 'audio/healed.mp3',
+    gameOver: 'audio/game-over.mp3'
+};
+const GAMEPLAY_SOUND_VOLUME = 0.25;
+const AUDIO_VOLUMES = {
+    pickHay: GAMEPLAY_SOUND_VOLUME,
+    rockCollision: GAMEPLAY_SOUND_VOLUME,
+    healed: GAMEPLAY_SOUND_VOLUME,
+    gameOver: GAMEPLAY_SOUND_VOLUME
+};
 
 const BRANCH_CONTROL_POINTS = [
     { x: -56, z: 55 },
@@ -156,6 +169,7 @@ export class MyScene extends CGFscene {
         this.initLights();
         this.initGlState();
         this.initTextures();
+        this.initAudio();
         this.initMaterials();
         this.initShaders();
         this.initObjects();
@@ -210,6 +224,8 @@ export class MyScene extends CGFscene {
         this.dropZoneActive = false;
         this.dropZoneStatus = 'Outside';
         this.instructionsOpen = false;
+        this.audioUnlocked = false;
+        this.lastSoundTimes = {};
 
         this.cameraView = 'Chase';
         this.cameraYaw = 0;
@@ -339,6 +355,57 @@ export class MyScene extends CGFscene {
             rock: new CGFtexture(this, 'textures/rock.png'),
             rocks: ROCK_TEXTURE_SETS.map((textureSet) => new CGFtexture(this, textureSet.diffuse))
         };
+    }
+
+    initAudio() {
+        this.sounds = {};
+
+        for (const [name, path] of Object.entries(AUDIO_PATHS)) {
+            const audio = new Audio(path);
+            audio.preload = 'auto';
+            audio.volume = AUDIO_VOLUMES[name] ?? 0.35;
+            this.sounds[name] = audio;
+        }
+    }
+
+    unlockAudio() {
+        if (this.audioUnlocked || !this.sounds) return;
+
+        this.audioUnlocked = true;
+        for (const audio of Object.values(this.sounds)) {
+            audio.load();
+            audio.muted = true;
+            audio.play()
+                .then(() => {
+                    audio.pause();
+                    audio.currentTime = 0;
+                    audio.muted = false;
+                })
+                .catch(() => {
+                    audio.muted = false;
+                });
+        }
+    }
+
+    playSound(name, cooldownMs = 0) {
+        if (!this.audioUnlocked || !this.sounds?.[name]) return;
+
+        const now = performance.now();
+        if (cooldownMs > 0 && now - (this.lastSoundTimes[name] || 0) < cooldownMs) return;
+
+        this.lastSoundTimes[name] = now;
+        const audio = this.sounds[name];
+        audio.pause();
+        audio.currentTime = 0;
+        audio.play().catch(() => {});
+    }
+
+    stopSound(name) {
+        const audio = this.sounds?.[name];
+        if (!audio) return;
+
+        audio.pause();
+        audio.currentTime = 0;
     }
 
     initMaterials() {
@@ -886,6 +953,7 @@ export class MyScene extends CGFscene {
             this.wagon,
             (pose) => this.getWagonBarnCollisionWorldPoints(pose),
             () => {this.wagon.onRockCollision();
+                    this.playSound('rockCollision', 450);
                     this.takeDamage(20);
             }
         );
@@ -932,6 +1000,7 @@ export class MyScene extends CGFscene {
         this.gameOver = true;
         this.wagon.speed = 0;
         this.keys = {};
+        this.playSound('gameOver');
         this.updateHUDVisibility();
     }
 
@@ -1606,10 +1675,16 @@ export class MyScene extends CGFscene {
 
         this.wagon.update(deltaTime, this.keys, this.hale, speedMult, wasInDropZone);
 
-        const deliveredNow = Math.max(0, carriedHalesBefore - this.wagon.carriedHale.length);
+        const carriedHalesAfter = this.wagon.carriedHale.length;
+        if (carriedHalesAfter > carriedHalesBefore) {
+            this.playSound('pickHay');
+        }
+
+        const deliveredNow = Math.max(0, carriedHalesBefore - carriedHalesAfter);
         if (wasInDropZone && deliveredNow > 0) {
             this.deliveredHales += deliveredNow;
             this.restoreHealth(deliveredNow * 25);
+            this.playSound('healed');
         }
 
         this.checkRockCollisions();
@@ -2358,6 +2433,7 @@ export class MyScene extends CGFscene {
     startGame() {
         if (this.gameStarted || this.gameOver) return;
 
+        this.unlockAudio();
         this.gameStarted = true;
         this.keys = {};
         this.lastTime = 0;
@@ -2413,6 +2489,7 @@ export class MyScene extends CGFscene {
     }
 
     resetGame() {
+        this.stopSound('gameOver');
         this.healthPoints = 100;
         this.gameStarted = true;
         this.gameOver = false;

@@ -226,7 +226,7 @@ export class MyScene extends CGFscene {
             }
 
             if ([
-                'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyP', 'KeyL', 'KeyR','KeyF', 'KeyC',
+                'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyP', 'KeyL', 'KeyR','KeyF', 'KeyC', 'KeyO',
                 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'
             ].includes(e.code)) {
                 e.preventDefault();
@@ -241,6 +241,10 @@ export class MyScene extends CGFscene {
 
             if (e.code === 'KeyC') {
                 this.setCameraView('Chase');
+            }
+
+            if (e.code === 'KeyO') {
+                this.setCameraView('Orbit');
             }
         });
         
@@ -848,6 +852,31 @@ export class MyScene extends CGFscene {
                     this.takeDamage(20);
             }
         );
+    }
+
+    checkBoundaryCollision() {
+        if (!this.wagon) return;
+
+        const boundary = this.panoramaSize;
+
+        // Use horse front position for detection
+        const horseFront = this.wagon.getHorseFrontWorld();
+        const distFromCenter = Math.sqrt(horseFront.x * horseFront.x + horseFront.z * horseFront.z);
+
+        if (distFromCenter > boundary) {
+            // Push wagon back based on wagon center direction
+            const x = this.wagon.position.x;
+            const z = this.wagon.position.z;
+            const centerDist = Math.sqrt(x * x + z * z);
+            const nx = x / centerDist;
+            const nz = z / centerDist;
+
+            // Move wagon center so horse front sits exactly at boundary
+            const overshoot = distFromCenter - boundary;
+            this.wagon.position.x -= nx * overshoot;
+            this.wagon.position.z -= nz * overshoot;
+            this.wagon.speed = -Math.sign(this.wagon.speed) * Math.min(Math.abs(this.wagon.speed) * 0.9, 6.0);
+        }
     }
 
     takeDamage(amount = 20) {
@@ -1526,6 +1555,7 @@ export class MyScene extends CGFscene {
         this.checkRockCollisions();
         this.checkBarnCollision(previousWagonPose);
         this.checkFenceCollision(previousWagonPose);
+        this.checkBoundaryCollision();
         this.updateWagonTerrainPose();
         this.updateCameraForCurrentView();
         this.updateCameraLookControls(deltaTime);

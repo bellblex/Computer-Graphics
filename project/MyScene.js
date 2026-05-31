@@ -205,7 +205,7 @@ export class MyScene extends CGFscene {
         this.dropZoneActive = false;
         this.dropZoneStatus = 'Outside';
 
-        this.cameraView = 'Orbit';
+        this.cameraView = 'Chase';
         this.cameraYaw = 0;
         this.cameraPitch = 0;
         this.cameraLookDistance = 80;

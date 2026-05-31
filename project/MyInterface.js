@@ -23,7 +23,7 @@ export class MyInterface extends CGFinterface {
     addViewControls() {
         const folder = this.gui.addFolder('View');
 
-        folder.add(this.scene, 'cameraView', ['Orbit', 'Atmosphere', 'Ground', 'Top', 'Driver', 'Chase'])
+        folder.add(this.scene, 'cameraView', ['Chase','Orbit', 'Atmosphere', 'Ground', 'Top', 'Driver'])
             .name('Preset')
             .onChange((view) => this.scene.setCameraView(view));
 

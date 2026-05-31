@@ -75,9 +75,21 @@ export class MyHaleField {
             const dz = wagon.position.z - haleData.z;
             const distanceToWagon = Math.sqrt(dx * dx + dz * dz);
 
+            const local = this.scene.worldToBarnLayoutPoint(haleData.x, haleData.z);
+            const bounds = this.scene.getFencedSafeZoneBounds();
+            const inDropZone = (
+                local.x >= bounds.minX &&
+                local.x <= bounds.maxX &&
+                local.z >= bounds.minZ &&
+                local.z <= bounds.maxZ
+            );
+
+            const effectiveDistance =inDropZone ? 0 : distanceToWagon;
+
+
             this.scene.pushMatrix();
             this.scene.translate(haleData.x, y, haleData.z);
-            haleData.obj.display(false, isTarget, isVisible, distanceToWagon);
+            haleData.obj.display(false, isTarget, isVisible, effectiveDistance, inDropZone);
             this.scene.popMatrix();
         }
     }

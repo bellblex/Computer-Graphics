@@ -808,7 +808,15 @@ export class MyScene extends CGFscene {
     isInDropZone() {
         if (!this.wagon) return false;
 
-        return this.isOnBarnFoundation(this.wagon.position.x, this.wagon.position.z);
+        const local = this.worldToBarnLayoutPoint(this.wagon.position.x, this.wagon.position.z);
+        const bounds = this.getFencedSafeZoneBounds();
+
+        return (
+            local.x >= bounds.minX &&
+            local.x <= bounds.maxX &&
+            local.z >= bounds.minZ &&
+            local.z <= bounds.maxZ
+        );
     }
 
     updateDropZoneState() {
@@ -1494,6 +1502,7 @@ export class MyScene extends CGFscene {
         const deliveredNow = Math.max(0, carriedHalesBefore - this.wagon.carriedHale.length);
         if (wasInDropZone && deliveredNow > 0) {
             this.deliveredHales += deliveredNow;
+            this.restoreHealth(deliveredNow * 25);
         }
 
         this.checkRockCollisions();
@@ -1504,11 +1513,6 @@ export class MyScene extends CGFscene {
         this.updateCameraLookControls(deltaTime);
         this.updateDropZoneState();
         this.scoreTime += deltaTime / 1000;
-
-        if (this.dropZoneActive && this.scoreTime - this.lastHaleRestore >= SAFE_ZONE_HEAL_INTERVAL) {
-            this.restoreHealth(SAFE_ZONE_HEAL_AMOUNT);
-            this.lastHaleRestore = this.scoreTime;
-        }
 
         const passiveDrainInterval = PASSIVE_DRAIN_INTERVAL;
         const drainTicks = Math.floor(this.scoreTime / passiveDrainInterval) - 

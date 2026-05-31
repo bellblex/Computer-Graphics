@@ -147,6 +147,7 @@ export class MyScene extends CGFscene {
         this.setUpdatePeriod(33);
 
         this.axis = new CGFaxis(this);
+        this.initHUD();
     }
 
     randHash(i, salt) {
@@ -1197,6 +1198,8 @@ export class MyScene extends CGFscene {
         if (this.haleField) {
             this.haleField.update(t);
         }
+
+        this.updateHUD();
     }
 
     display() {
@@ -1501,6 +1504,69 @@ export class MyScene extends CGFscene {
             this.gl.enable(this.gl.CULL_FACE);
         }
         this.popMatrix();
+    }
+
+    initHUD() {
+        const hud = document.createElement('div');
+        hud.id = 'game-hud';
+        hud.style.cssText = `
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            font-family: sans-serif;
+            color: white;
+            z-index: 999;
+            pointer-events: none;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.9);
+            user-select: none;
+        `;
+        hud.innerHTML = `
+            <div style="margin-bottom:6px; font-size:0.85rem; font-weight:bold; letter-spacing:1px;">
+                HP
+            </div>
+            <div style="
+                width: 180px;
+                height: 18px;
+                background: rgba(0,0,0,0.45);
+                border: 2px solid rgba(255,255,255,0.35);
+                border-radius: 4px;
+                overflow: hidden;
+                margin-bottom: 4px;
+            ">
+                <div id="hud-hp-bar" style="
+                    height: 100%;
+                    width: 100%;
+                    background: #4caf50;
+                    transition: width 0.2s, background 0.3s;
+                "></div>
+            </div>
+            <div id="hud-hp-text" style="font-size:0.8rem; margin-bottom:10px;">100 / 100</div>
+            <div id="hud-hales" style="font-size:0.85rem; margin-bottom:4px;">🌾 0 / 2</div>
+            <div id="hud-delivered" style="font-size:0.85rem; margin-bottom:4px;">📦 Entregues: 0</div>
+            <div id="hud-time" style="font-size:0.85rem;">⏱ 0s</div>
+        `;
+        document.body.appendChild(hud);
+        this._hud = {
+            bar:       document.getElementById('hud-hp-bar'),
+            text:      document.getElementById('hud-hp-text'),
+            hales:     document.getElementById('hud-hales'),
+            delivered: document.getElementById('hud-delivered'),
+            time:      document.getElementById('hud-time'),
+        };
+    }
+
+    updateHUD() {
+        if (!this._hud) return;
+        const hp  = Math.max(0, Math.round(this.healthPoints));
+        const pct = hp;
+        const color = hp > 50 ? '#4caf50' : hp > 25 ? '#ff9800' : '#f44336';
+        this._hud.bar.style.width     = pct + '%';
+        this._hud.bar.style.background = color;
+        this._hud.text.textContent    = hp + ' / 100';
+        const carried = this.wagon ? this.wagon.carriedHale.length : 0;
+        this._hud.hales.textContent     = '🌾 ' + carried + ' / 2';
+        this._hud.delivered.textContent = '📦 Entregues: ' + this.deliveredHales;
+        this._hud.time.textContent      = '⏱ ' + Math.floor(this.scoreTime) + 's';
     }
 
     displayGameOverScreen() {

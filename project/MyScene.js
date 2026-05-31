@@ -236,6 +236,8 @@ export class MyScene extends CGFscene {
         this.cameraPitch = 0;
         this.cameraLookDistance = 80;
         this.cameraLookCustomized = false;
+        this.cameraYawOffset = 0;
+        this.cameraPitchOffset = 0;
         this.groundYaw = 0;
         this.groundPitch = 18;
         this.resetCamera = this.resetCamera.bind(this);
@@ -295,31 +297,54 @@ export class MyScene extends CGFscene {
 
         let changed = false;
 
+        const useRelativeOffsets = ['Driver', 'Chase'].includes(this.cameraView);
+
         if (this.keys['ArrowLeft']) {
-            this.cameraYaw -= lookSpeed * dt;
+            if (useRelativeOffsets) {
+                this.cameraYawOffset -= lookSpeed * dt;
+            } else {
+                this.cameraYaw -= lookSpeed * dt;
+            }
             changed = true;
         }
 
         if (this.keys['ArrowRight']) {
-            this.cameraYaw += lookSpeed * dt;
+            if (useRelativeOffsets) {
+                this.cameraYawOffset += lookSpeed * dt;
+            } else {
+                this.cameraYaw += lookSpeed * dt;
+            }
             changed = true;
         }
 
         if (this.keys['ArrowUp']) {
-            this.cameraPitch += lookSpeed * dt;
+            if (useRelativeOffsets) {
+                this.cameraPitchOffset += lookSpeed * dt;
+            } else {
+                this.cameraPitch += lookSpeed * dt;
+            }
             changed = true;
         }
 
         if (this.keys['ArrowDown']) {
-            this.cameraPitch -= lookSpeed * dt;
+            if (useRelativeOffsets) {
+                this.cameraPitchOffset -= lookSpeed * dt;
+            } else {
+                this.cameraPitch -= lookSpeed * dt;
+            }
             changed = true;
         }
 
         this.cameraPitch = clamp(this.cameraPitch, -85, 85);
+        this.cameraPitchOffset = clamp(this.cameraPitchOffset, -80, 80);
 
         if (changed) {
             this.cameraLookCustomized = true;
-            this.applyCameraLookFromAngles();
+            if (useRelativeOffsets) {
+                this.updateCameraForCurrentView();
+            } else {
+                this.applyCameraLookFromAngles();
+            }
         }
     }
 
@@ -1376,6 +1401,8 @@ export class MyScene extends CGFscene {
     setCameraView(view = this.cameraView) {
         this.cameraView = view;
         this.cameraLookCustomized = false;
+        this.cameraYawOffset = 0;
+        this.cameraPitchOffset = 0;
         this.updateCameraClipping();
 
         if (view === 'Ground') {
@@ -1513,11 +1540,7 @@ export class MyScene extends CGFscene {
         const targetZ = driverZ + Math.cos(angle) * lookDistance;
 
         this.camera.setPosition(vec3.fromValues(driverX, driverY, driverZ));
-        if (this.cameraLookCustomized) {
-            this.applyCameraLookFromAngles();
-        } else {
-            this.camera.setTarget(vec3.fromValues(targetX, targetY, targetZ));
-        }
+        this.applyRelativeCameraLook(vec3.fromValues(targetX, targetY, targetZ));
     }
 
     updateChaseCamera() {
@@ -1535,11 +1558,7 @@ export class MyScene extends CGFscene {
         const targetZ = this.wagon.position.z + Math.cos(angle) * lookAhead;
 
         this.camera.setPosition(vec3.fromValues(cameraX, cameraY, cameraZ));
-        if (this.cameraLookCustomized) {
-            this.applyCameraLookFromAngles();
-        } else {
-            this.camera.setTarget(vec3.fromValues(targetX, targetY, targetZ));
-        }
+        this.applyRelativeCameraLook(vec3.fromValues(targetX, targetY, targetZ));
     }
 
     updateCameraForCurrentView() {
@@ -1559,27 +1578,55 @@ export class MyScene extends CGFscene {
     syncCameraAnglesFromCurrentView() {
         if (!this.camera || !this.camera.position || !this.camera.target) return;
 
-        const dx = this.camera.target[0] - this.camera.position[0];
-        const dy = this.camera.target[1] - this.camera.position[1];
-        const dz = this.camera.target[2] - this.camera.position[2];
-
-        const horizontalDistance = Math.sqrt(dx * dx + dz * dz);
-
-        this.cameraYaw = Math.atan2(dx, -dz) / DEG_TO_RAD;
-        this.cameraPitch = Math.atan2(dy, horizontalDistance) / DEG_TO_RAD;
-
-        this.cameraLookDistance = Math.max(
-            10,
-            Math.sqrt(dx * dx + dy * dy + dz * dz)
-        );
+        const angles = this.getCameraAnglesBetween(this.camera.position, this.camera.target);
+        this.cameraYaw = angles.yaw;
+        this.cameraPitch = angles.pitch;
+        this.cameraLookDistance = angles.distance;
     }
 
-    applyCameraLookFromAngles() {
+    getCameraAnglesBetween(position, target) {
+        const dx = target[0] - position[0];
+        const dy = target[1] - position[1];
+        const dz = target[2] - position[2];
+        const horizontalDistance = Math.sqrt(dx * dx + dz * dz);
+
+        return {
+            yaw: Math.atan2(dx, -dz) / DEG_TO_RAD,
+            pitch: Math.atan2(dy, horizontalDistance) / DEG_TO_RAD,
+            distance: Math.max(10, Math.sqrt(dx * dx + dy * dy + dz * dz))
+        };
+    }
+
+    applyRelativeCameraLook(defaultTarget) {
         if (!this.camera || !this.camera.position) return;
 
-        const yaw = this.cameraYaw * DEG_TO_RAD;
-        const pitch = this.cameraPitch * DEG_TO_RAD;
-        const distance = this.cameraLookDistance || 80;
+        const defaultAngles = this.getCameraAnglesBetween(this.camera.position, defaultTarget);
+
+        if (!this.cameraLookCustomized) {
+            this.camera.setTarget(defaultTarget);
+            this.cameraYaw = defaultAngles.yaw;
+            this.cameraPitch = defaultAngles.pitch;
+            this.cameraLookDistance = defaultAngles.distance;
+            return;
+        }
+
+        const yaw = defaultAngles.yaw + this.cameraYawOffset;
+        const pitch = clamp(defaultAngles.pitch + this.cameraPitchOffset, -85, 85);
+        this.cameraYaw = yaw;
+        this.cameraPitch = pitch;
+        this.cameraLookDistance = defaultAngles.distance;
+        this.applyCameraLookFromAngles(yaw, pitch, defaultAngles.distance);
+    }
+
+    applyCameraLookFromAngles(
+        yawDegrees = this.cameraYaw,
+        pitchDegrees = this.cameraPitch,
+        distance = this.cameraLookDistance || 80
+    ) {
+        if (!this.camera || !this.camera.position) return;
+
+        const yaw = yawDegrees * DEG_TO_RAD;
+        const pitch = pitchDegrees * DEG_TO_RAD;
 
         const position = this.camera.position;
 

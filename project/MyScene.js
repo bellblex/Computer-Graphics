@@ -87,6 +87,7 @@ const FENCE_WIDTH = 14;
 const FENCE_SPACING = 2;
 const FENCE_GATE_WIDTH = 8.5;
 const FENCE_BARN_GAP = 2.6;
+const BARN_FENCE_SAFE_ZONE_MARGIN = 1.25;
 const DROP_ZONE_RADIUS = 4.5;
 const DROP_ZONE_HEIGHT_OFFSET = 0.5;
 const BARN_X = -25;
@@ -540,6 +541,38 @@ export class MyScene extends CGFscene {
             z >= BARN_Z - halfDepth &&
             z <= BARN_Z + halfDepth
         );
+    }
+
+    getBarnFenceSafeZoneBounds(buffer = 0) {
+        const barnLeftX = BARN_X - BARN_FOOTPRINT_WIDTH / 2;
+        const barnRightX = BARN_X + BARN_FOOTPRINT_WIDTH / 2;
+        const barnBackZ = BARN_Z - BARN_FOOTPRINT_DEPTH / 2;
+        const barnFrontZ = BARN_Z + BARN_FOOTPRINT_DEPTH / 2;
+        const fenceRightX = barnLeftX - FENCE_BARN_GAP;
+        const fenceLeftX = fenceRightX - FENCE_WIDTH;
+        const margin = BARN_FENCE_SAFE_ZONE_MARGIN + buffer;
+
+        return {
+            minX: fenceLeftX - margin,
+            maxX: barnRightX + margin,
+            minZ: barnBackZ - margin,
+            maxZ: barnFrontZ + margin
+        };
+    }
+
+    isInBarnFenceSafeZone(x, z, buffer = 0) {
+        const bounds = this.getBarnFenceSafeZoneBounds(buffer);
+
+        return (
+            x >= bounds.minX &&
+            x <= bounds.maxX &&
+            z >= bounds.minZ &&
+            z <= bounds.maxZ
+        );
+    }
+
+    isInRockSafeArea(x, z, buffer = 0) {
+        return this.isInBarnFenceSafeZone(x, z, buffer);
     }
 
     getDriveSurfaceHeightAt(x, z) {

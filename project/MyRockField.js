@@ -51,6 +51,7 @@ export class MyRockField {
             const z = Math.sin(angle) * distance;
 
             if (this.scene.isOnPath(x, z, baseScale)) continue;
+            if (this.scene.isInRockSafeArea && this.scene.isInRockSafeArea(x, z, baseScale)) continue;
 
             this.rocks.push({
                 x,

@@ -1,4 +1,4 @@
-import { CGFobject, CGFappearance } from "../lib/CGF.js";
+import { CGFobject, CGFappearance, CGFshader } from "../lib/CGF.js";
 import { MyUnitCubeQuad } from "../tp4/MyUnitCubeQuad.js";
 import { MyCylinder } from "../tp3/MyCylinder.js";
 import { MyCone } from "../tp3/MyCone.js";
@@ -11,6 +11,12 @@ export class MyHale extends CGFobject {
         this.cone = new MyCone(scene, 16, 1);
         this.arrowBob = 0;
         this.initMaterials();
+        this.arrowShader = new CGFshader(
+            this.scene.gl, 
+            'shaders/arrow_vert.glsl', 
+            'shaders/arrow_frag.glsl'
+        );
+        this.arrowShader.setUniformsValues({ uTime: 0 });
     }
 
     initMaterials() {
@@ -47,7 +53,7 @@ export class MyHale extends CGFobject {
 
     drawArrow() {
 
-        this.arrowMaterial.apply();
+        this.scene.setActiveShader(this.arrowShader);
 
         this.scene.pushMatrix();
         this.scene.translate(0, 4 + this.arrowBob, 0);        
@@ -69,10 +75,12 @@ export class MyHale extends CGFobject {
         this.scene.popMatrix();
 
         this.scene.popMatrix();
+        this.scene.setActiveShader(this.scene.defaultShader);
     }
 
     update(t) {
         this.arrowBob = Math.sin(t * 0.003) * 0.3;
+        this.arrowShader.setUniformsValues({ uTime: (t % 10000) / 1000.0  });
     }
 
     display(isPickedUp = false, isTarget = false, isVisible = true, distanceToCamera = 0, inDropZone = false) {
